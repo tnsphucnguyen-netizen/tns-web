@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TNS Maps thử">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22TNS%20Maps%20th%5Cu1EED%22%2C%22short_name%22%3A%22TNS%20th%5Cu1EED%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23000000%22%2C%22theme_color%22%3A%22%23000000%22%7D">
+<title>TNS Maps thử (M0)</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css">
+<style>
+  :root { --bg:#000; --card:#121212; --bd:#2c2c2c; --txt:#fff; --ylw:#ffe600; --mut:#bdbdbd; --red:#d50000; --ok:#00e676; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    margin:0; background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    padding:calc(env(safe-area-inset-top, 0px) + 8px) 10px calc(env(safe-area-inset-bottom, 0px) + 18px);
+    line-height:1.35;
+  }
+  body.overspeed { animation:flashRed .7s infinite alternate; }
+  @keyframes flashRed { from { background:#6b0000; } to { background:#d50000; } }
+  .card { background:rgba(18,18,18,.92); border:1px solid var(--bd); border-radius:12px; padding:10px; margin-bottom:10px; }
+  h2 { margin:0 0 8px; font-size:14px; color:var(--ylw); text-transform:uppercase; letter-spacing:.4px; }
+  .speed-box { text-align:center; padding:6px 0; }
+  .speed-row { display:flex; align-items:baseline; justify-content:center; gap:8px; }
+  #speedVal { font-size:clamp(96px, 32vw, 220px); font-weight:800; line-height:.92; color:var(--ylw); font-variant-numeric:tabular-nums; }
+  .speed-unit { font-size:18px; font-weight:700; color:var(--txt); display:flex; flex-direction:column; align-items:flex-start; }
+  #speedSrc { font-size:13px; padding:2px 7px; border-radius:999px; background:#262626; color:var(--ylw); margin-top:4px; }
+  .meta { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 12px; margin-top:8px; font-size:13px; color:var(--mut); font-variant-numeric:tabular-nums; }
+  .meta b { color:var(--txt); }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button, input[type=number] {
+    font-size:15px; font-weight:700; border-radius:10px; border:1px solid #444;
+    background:#1f1f1f; color:var(--txt); padding:9px 12px; min-height:40px;
+  }
+  button { cursor:pointer; }
+  button:active { transform:scale(.97); background:#333; }
+  button.primary { background:var(--ylw); color:#000; border-color:var(--ylw); }
+  button.warn { background:#3a1d00; border-color:#ff9100; color:#ffd180; }
+  input[type=number] { width:84px; text-align:center; color:var(--ylw); font-size:18px; }
+  label.chk { display:inline-flex; align-items:center; gap:6px; font-size:14px; color:var(--txt); user-select:none; }
+  label.chk input { width:18px; height:18px; accent-color:var(--ylw); }
+  .status { font-size:13px; color:var(--mut); margin-top:6px; word-break:break-word; }
+  .status b { color:var(--ylw); }
+  .err { color:#ff8a80; }
+  .ok { color:var(--ok); }
+  .bench button { flex:1 1 54px; font-size:17px; color:var(--ylw); }
+  #mapWrap { position:relative; height:35vh; min-height:200px; border-radius:10px; overflow:hidden; border:1px solid var(--bd); }
+  #map { width:100%; height:100%; }
+  .map-attr {
+    position:absolute; left:6px; bottom:6px; z-index:5; background:rgba(0,0,0,.78);
+    color:#fff; font-size:11px; padding:2px 6px; border-radius:4px; pointer-events:none;
+  }
+  .gps-dot {
+    width:16px; height:16px; border-radius:50%; background:var(--ylw);
+    border:3px solid #000; box-shadow:0 0 0 4px rgba(255,230,0,.35);
+  }
+  .pip-wrap { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:6px; }
+  #pipVideo { width:144px; height:81px; background:#000; border:1px solid #333; border-radius:6px; }
+  #pipCanvas { display:none; }
+  .osm-item { border-top:1px solid #262626; padding:6px 0; font-size:13px; }
+  .osm-item:first-child { border-top:0; }
+  .osm-item b { color:var(--ylw); }
+  pre {
+    margin:6px 0 0; padding:8px; background:#080808; border:1px solid #2a2a2a; border-radius:8px;
+    color:#e0e0e0; font-size:12px; overflow:auto; max-height:170px; white-space:pre-wrap; word-break:break-word;
+  }
+  #errBox { display:none; border-color:#ff5252; }
+</style>
+</head>
+<body>
+
+<div class="card speed-box">
+  <div class="speed-row">
+    <span id="speedVal">--</span>
+    <span class="speed-unit"><span>km/h</span><span id="speedSrc">chờ GPS</span></span>
+  </div>
+  <div class="meta">
+    <span>Sai số: <b id="mAcc">--</b> m</span>
+    <span>Hướng: <b id="mHead">--</b>°</span>
+    <span>Δt: <b id="mDt">--</b> s</span>
+    <span>Tuổi: <b id="mAge">--</b> ms</span>
+    <span>Lần nhận: <b id="mCnt">0</b></span>
+  </div>
+  <div class="status" id="gpsStatus">Đang khởi động định vị…</div>
+</div>
+
+<div class="card">
+  <h2>Giới hạn, Âm thanh & Giữ sáng</h2>
+  <div class="row">
+    <label for="limitIn">Giới hạn:</label>
+    <input id="limitIn" type="number" inputmode="numeric" value="40" min="5" max="200">
+    <button id="btnAudio" class="primary" type="button">Bật âm thanh</button>
+    <button id="btnWake" type="button">Giữ sáng</button>
+  </div>
+  <div class="status">
+    Âm thanh: <b id="audioSt">chưa mở khóa</b> · Giữ sáng: <b id="wakeSt">chưa bật</b>
+  </div>
+  <div class="status">Chạy nền: <b id="bgSt">chưa có lần ẩn nào</b></div>
+</div>
+
+<div class="card">
+  <h2>Mốc đối chiếu đồng hồ xe (km/h)</h2>
+  <div class="row bench" id="benchRow">
+    <button type="button" data-v="20">20</button>
+    <button type="button" data-v="30">30</button>
+    <button type="button" data-v="40">40</button>
+    <button type="button" data-v="50">50</button>
+    <button type="button" data-v="60">60</button>
+  </div>
+  <div class="status" id="benchSt">Bấm số đúng lúc đồng hồ xe chỉ mốc tương ứng.</div>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between;margin-bottom:6px">
+    <h2 style="margin:0">Bản đồ</h2>
+    <label class="chk"><input id="chkFollow" type="checkbox" checked> Tự bám vị trí</label>
+  </div>
+  <div id="mapWrap">
+    <div id="map"></div>
+    <div class="map-attr">© OpenFreeMap © OpenStreetMap</div>
+  </div>
+  <div class="status" id="mapSt">Đang tải bản đồ…</div>
+</div>
+
+<div class="card">
+  <h2>Ô tốc độ nổi (PiP)</h2>
+  <div class="row">
+    <button id="btnPip" type="button">Mở ô nổi</button>
+    <span class="status" id="pipSt" style="margin:0">Chưa mở</span>
+  </div>
+  <div class="status" id="pipCap"></div>
+  <div class="pip-wrap">
+    <canvas id="pipCanvas" width="320" height="180"></canvas>
+    <video id="pipVideo" muted playsinline autoplay></video>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Tra thẻ đường OSM</h2>
+  <div class="row">
+    <button id="btnOsm" type="button">Tra đường</button>
+    <label class="chk"><input id="chkAutoOsm" type="checkbox"> Tự tra mỗi 15 s (>50 m)</label>
+  </div>
+  <div class="status" id="osmSt">Chưa tra.</div>
+  <div id="osmList"></div>
+</div>
+
+<div class="card">
+  <h2>Nhật ký & Xuất dữ liệu</h2>
+  <div class="row">
+    <button id="btnCsv" class="primary" type="button">Xuất CSV</button>
+    <button id="btnSum" type="button">Tóm tắt</button>
+    <button id="btnCopy" type="button">Sao chép tóm tắt</button>
+  </div>
+  <div class="status" id="logSt">0 dòng nhật ký.</div>
+  <pre id="sumBox" style="display:none"></pre>
+  <pre id="logPrev">Chưa có dữ liệu vị trí.</pre>
+</div>
+
+<div class="card" id="errBox">
+  <h2 class="err">Nhật ký lỗi hệ thống</h2>
+  <pre id="errLog"></pre>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const errLines = [];
+  function showErr(ctx, e) {
+    const msg = e ? (e.name ? `${e.name}: ${e.message || e}` : String(e)) : 'Lỗi không xác định';
+    const line = `[${new Date().toLocaleTimeString('vi-VN')}] ${ctx}: ${msg}`;
+    errLines.unshift(line);
+    if (errLines.length > 30) errLines.length = 30;
+    $('errBox').style.display = 'block';
+    $('errLog').textContent = errLines.join('\n');
+    return msg;
+  }
+  window.addEventListener('error', ev => showErr('Lỗi JS', ev.error || ev.message));
+  window.addEventListener('unhandledrejection', ev => showErr('Promise', ev.reason));
+
+  // --- Trạng thái chung ---
+  let fixCount = 0;
+  let prevPos = null;
+  let lastPos = null;
+  let curSpeed = null;
+  let curSpeedSrc = 'chờ GPS';
+  let lastGpsKmh = null;
+  let lastCalcKmh = null;
+  let lastDt = null;
+  const logs = [];
+  const dtList = [];
+  const accList = [];
+
+  // Chạy nền
+  let hiddenAt = null;
+  let hiddenFixes = 0;
+  let totalHiddenEvents = 0;
+  let totalHiddenFixes = 0;
+
+  // Âm thanh & cảnh báo
+  let audioCtx = null;
+  let audioUnlocked = false;
+  let lastBeepMs = 0;
+
+  // Wake Lock
+  let wakeSentinel = null;
+  let wantWake = false;
+
+  // Overpass
+  let lastOsmPos = null;
+  let lastOsmMs = 0;
+  let osmBusy = false;
+
+  // Bản đồ
+  let map = null;
+  let marker = null;
+
+  function haversine(lat1, lon1, lat2, lon2) {
+    const R = 6371000, rad = Math.PI / 180;
+    const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function median(arr) {
+    if (!arr.length) return null;
+    const s = arr.slice().sort((a, b) => a - b);
+    const m = Math.floor(s.length / 2);
+    const v = s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+    return Math.round(v * 100) / 100;
+  }
+
+  function fmtNum(v, d = 1) {
+    return (typeof v === 'number' && Number.isFinite(v)) ? v.toFixed(d) : '';
+  }
+
+  // --- 2. WebAudio & cảnh báo quá tốc độ ---
+  function beep(freq = 880, dur = 0.16) {
+    try {
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.25, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    } catch (e) {
+      $('audioSt').textContent = showErr('WebAudio', e);
+    }
+  }
+
+  $('btnAudio').addEventListener('click', async () => {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { $('audioSt').textContent = 'Không hỗ trợ AudioContext'; return; }
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      audioUnlocked = true;
+      beep(1046, 0.18);
+      $('audioSt').innerHTML = '<span class="ok">đã bật (bíp thử OK)</span>';
+    } catch (e) {
+      $('audioSt').innerHTML = `<span class="err">${showErr('Bật âm thanh', e)}</span>`;
+    }
+  });
+
+  function isOverspeed() {
+    const lim = Number($('limitIn').value);
+    return Number.isFinite(lim) && lim > 0 && curSpeed !== null && Math.round(curSpeed) > lim;
+  }
+
+  function checkOverspeed() {
+    const over = isOverspeed();
+    document.body.classList.toggle('overspeed', over);
+    if (over && audioUnlocked && Date.now() - lastBeepMs >= 2000) {
+      lastBeepMs = Date.now();
+      beep(920, 0.18);
+    }
+  }
+  $('limitIn').addEventListener('input', () => { checkOverspeed(); drawPip(); });
+
+  // --- 3. Giữ màn hình sáng (Wake Lock) ---
+  function initWakeStatus() {
+    if (!('wakeLock' in navigator)) $('wakeSt').textContent = 'không hỗ trợ';
+  }
+  async function requestWake() {
+    try {
+      if (!('wakeLock' in navigator)) {
+        $('wakeSt').textContent = 'không hỗ trợ';
+        return;
+      }
+      wakeSentinel = await navigator.wakeLock.request('screen');
+      $('wakeSt').innerHTML = '<span class="ok">đang giữ</span>';
+      wakeSentinel.addEventListener('release', () => {
+        wakeSentinel = null;
+        $('wakeSt').textContent = 'bị nhả';
+      });
+    } catch (e) {
+      $('wakeSt').innerHTML = `<span class="err">bị nhả (${showErr('WakeLock', e)})</span>`;
+    }
+  }
+  $('btnWake').addEventListener('click', async () => {
+    if (wakeSentinel) {
+      wantWake = false;
+      try { await wakeSentinel.release(); } catch (e) { showErr('Nhả WakeLock', e); }
+      return;
+    }
+    wantWake = true;
+    await requestWake();
+  });
+  initWakeStatus();
+
+  // --- 4. Chạy nền (visibilitychange) ---
+  document.addEventListener('visibilitychange', () => {
+    try {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        hiddenFixes = 0;
+        totalHiddenEvents++;
+      } else if (document.visibilityState === 'visible') {
+        if (hiddenAt !== null) {
+          const sec = ((Date.now() - hiddenAt) / 1000).toFixed(1);
+          $('bgSt').textContent = `ẩn ${sec} s, nhận được ${hiddenFixes} vị trí trong lúc ẩn`;
+          hiddenAt = null;
+        }
+        if (wantWake && !wakeSentinel) requestWake();
+      }
+    } catch (e) { showErr('Visibility', e); }
+  });
+
+  // --- 5. Ô tốc độ nổi (PiP) ---
+  const pipCanvas = $('pipCanvas');
+  const pipVideo = $('pipVideo');
+  const pipCtx = pipCanvas.getContext('2d');
+  let pipStreamReady = false;
+
+  function drawPip() {
+    try {
+      if (!pipCtx) return;
+      const w = pipCanvas.width, h = pipCanvas.height;
+      const over = isOverspeed();
+      pipCtx.fillStyle = over ? '#b71c1c' : '#000000';
+      pipCtx.fillRect(0, 0, w, h);
+      pipCtx.strokeStyle = over ? '#ffeb3b' : '#333333';
+      pipCtx.lineWidth = 4;
+      pipCtx.strokeRect(2, 2, w - 4, h - 4);
+
+      const spdTxt = curSpeed === null ? '--' : String(Math.round(curSpeed));
+      pipCtx.fillStyle = over ? '#ffffff' : '#ffe600';
+      pipCtx.font = '800 96px -apple-system, BlinkMacSystemFont, sans-serif';
+      pipCtx.textAlign = 'center';
+      pipCtx.textBaseline = 'middle';
+      pipCtx.fillText(spdTxt, w / 2 - 22, 78);
+
+      pipCtx.fillStyle = '#ffffff';
+      pipCtx.font = '700 22px -apple-system, sans-serif';
+      pipCtx.textAlign = 'left';
+      pipCtx.fillText('km/h', w / 2 + 56, 62);
+      pipCtx.fillStyle = '#ffe600';
+      pipCtx.font = '700 18px -apple-system, sans-serif';
+      pipCtx.fillText(curSpeedSrc, w / 2 + 56, 92);
+
+      pipCtx.fillStyle = '#e0e0e0';
+      pipCtx.font = '700 22px -apple-system, sans-serif';
+      pipCtx.textAlign = 'left';
+      pipCtx.fillText(`Giới hạn: ${$('limitIn').value || '--'}`, 14, h - 22);
+
+      pipCtx.fillStyle = '#bdbdbd';
+      pipCtx.font = '600 18px monospace';
+      pipCtx.textAlign = 'right';
+      pipCtx.fillText(new Date().toLocaleTimeString('vi-VN'), w - 14, h - 22);
+    } catch (e) { showErr('Vẽ PiP', e); }
+  }
+
+  function initPipStream() {
+    $('pipCap').textContent = `document.pictureInPictureEnabled=${String(document.pictureInPictureEnabled)} | typeof video.webkitSupportsPresentationMode=${typeof pipVideo.webkitSupportsPresentationMode}`;
+    drawPip();
+    try {
+      if (typeof pipCanvas.captureStream !== 'function') {
+        $('pipSt').innerHTML = '<span class="err">Không hỗ trợ canvas.captureStream</span>';
+        return;
+      }
+      const stream = pipCanvas.captureStream(5);
+      pipVideo.srcObject = stream;
+      pipStreamReady = true;
+      const p = pipVideo.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (e) {
+      $('pipSt').innerHTML = `<span class="err">${showErr('PiP stream', e)}</span>`;
+    }
+  }
+
+  $('btnPip').addEventListener('click', async () => {
+    try {
+      drawPip();
+      if (!pipStreamReady) initPipStream();
+      try { await pipVideo.play(); } catch (_) {}
+      if (typeof pipVideo.requestPictureInPicture === 'function') {
+        if (document.pictureInPictureElement === pipVideo) {
+          await document.exitPictureInPicture();
+          $('pipSt').textContent = 'Đã đóng ô nổi';
+        } else {
+          await pipVideo.requestPictureInPicture();
+          $('pipSt').innerHTML = '<span class="ok">Hỗ trợ (requestPictureInPicture OK)</span>';
+        }
+      } else if (typeof pipVideo.webkitSetPresentationMode === 'function') {
+        const mode = pipVideo.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture';
+        pipVideo.webkitSetPresentationMode(mode);
+        $('pipSt').innerHTML = `<span class="ok">Hỗ trợ (webkitSetPresentationMode: ${mode})</span>`;
+      } else {
+        $('pipSt').innerHTML = '<span class="err">Không hỗ trợ PiP trên trình duyệt này</span>';
+      }
+    } catch (e) {
+      const msg = `${e.name || 'Error'}: ${e.message || e}`;
+      $('pipSt').innerHTML = `<span class="err">Lỗi – ${msg}</span>`;
+      showErr('Mở ô nổi', e);
+    }
+  });
+  initPipStream();
+
+  // --- 7. Bản đồ MapLibre GL JS 5.x ---
+  function initMap() {
+    try {
+      if (typeof window.maplibregl === 'undefined') {
+        $('mapSt').innerHTML = '<span class="err">Không tải được thư viện MapLibre GL JS</span>';
+        return;
+      }
+      map = new maplibregl.Map({
+        container: 'map',
+        style: 'https://tiles.openfreemap.org/styles/liberty',
+        center: [106.7009, 10.7769],
+        zoom: 14,
+        attributionControl: true
+      });
+      const dot = document.createElement('div');
+      dot.className = 'gps-dot';
+      marker = new maplibregl.Marker({ element: dot }).setLngLat([106.7009, 10.7769]).addTo(map);
+      map.on('load', () => { $('mapSt').textContent = 'Bản đồ sẵn sàng.'; });
+      map.on('error', ev => {
+        const msg = ev && ev.error ? (ev.error.message || String(ev.error)) : 'Lỗi tải tile/kiểu bản đồ';
+        $('mapSt').innerHTML = `<span class="err">${msg}</span>`;
+      });
+    } catch (e) {
+      $('mapSt').innerHTML = `<span class="err">${showErr('Bản đồ', e)}</span>`;
+    }
+  }
+  initMap();
+
+  // --- 6. Tra thẻ OSM (Overpass) ---
+  const OSM_TAGS = ['name', 'highway', 'maxspeed', 'maxspeed:motorcycle', 'oneway', 'lanes', 'dual_carriageway'];
+  async function queryOsm(manual = false) {
+    if (osmBusy) return;
+    if (!lastPos) {
+      $('osmSt').innerHTML = '<span class="err">Chưa có tọa độ GPS để tra đường.</span>';
+      return;
+    }
+    osmBusy = true;
+    lastOsmMs = Date.now();
+    const lat = lastPos.coords.latitude;
+    const lon = lastPos.coords.longitude;
+    $('osmSt').textContent = `Đang tra Overpass (${lat.toFixed(5)}, ${lon.toFixed(5)})…`;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 25000) : null;
+    try {
+      const q = `[out:json][timeout:10];way(around:30,${lat.toFixed(6)},${lon.toFixed(6)})[highway];out tags 5;`;
+      // overpass-api.de đã chặn IP máy tính tác giả (14/12) → thử máy chủ dự phòng
+      let res, lastErr;
+      for (const url of ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+        try {
+          res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: 'data=' + encodeURIComponent(q),
+            signal: ctrl ? ctrl.signal : undefined
+          });
+          if (res.ok) {
+            const j = await res.json().catch(() => ({ error: 'không phải JSON' }));
+            if (!j.error) { res = { json: async () => j }; break; }
+            lastErr = new Error(`${url}: ${j.error}`);
+          } else lastErr = new Error(`HTTP ${res.status} (${url})`);
+        } catch (e) { if (e && e.name === 'AbortError') throw e; lastErr = e; }
+        res = null;
+      }
+      if (!res) throw lastErr;
+      const data = await res.json();
+      lastOsmPos = { lat, lon };
+      const ways = Array.isArray(data.elements) ? data.elements : [];
+      $('osmSt').textContent = `Tìm thấy ${ways.length} đường lúc ${new Date().toLocaleTimeString('vi-VN')}${manual ? '' : ' (tự động)'}.`;
+      const box = $('osmList');
+      box.innerHTML = '';
+      if (!ways.length) {
+        box.innerHTML = '<div class="osm-item">Không có đường [highway] trong bán kính 30 m.</div>';
+      } else {
+        ways.forEach(w => {
+          const t = w.tags || {};
+          const div = document.createElement('div');
+          div.className = 'osm-item';
+          const parts = OSM_TAGS.map(k => `${k}: <b>${t[k] !== undefined ? String(t[k]) : '—'}</b>`);
+          div.innerHTML = parts.join(' · ');
+          box.appendChild(div);
+        });
+      }
+    } catch (e) {
+      $('osmSt').innerHTML = `<span class="err">Lỗi Overpass: ${showErr('Overpass', e)}</span>`;
+    } finally {
+      if (timer) clearTimeout(timer);
+      osmBusy = false;
+    }
+  }
+  $('btnOsm').addEventListener('click', () => queryOsm(true));
+
+  // --- 9. Ghi nhật ký ---
+  function appendLog(entry) {
+    logs.push(entry);
+    $('logSt').textContent = `${logs.length} dòng nhật ký.`;
+    const tail = logs.slice(-6).reverse().map(r =>
+      `${r.time.slice(11, 19)} | ${r.lat},${r.lon} | GPS:${r.speedGps || '-'} Tính:${r.speedCalc || '-'} | ±${r.acc}m | Δt:${r.dt || '-'}s | Mốc:${r.moc || '-'} | ${r.vis}`
+    );
+    $('logPrev').textContent = tail.join('\n');
+  }
+
+  // --- 8. Mốc đối chiếu đồng hồ xe ---
+  $('benchRow').addEventListener('click', ev => {
+    const btn = ev.target.closest('button[data-v]');
+    if (!btn) return;
+    const moc = btn.dataset.v;
+    const nowIso = new Date().toISOString();
+    appendLog({
+      time: nowIso,
+      lat: lastPos ? lastPos.coords.latitude.toFixed(6) : '',
+      lon: lastPos ? lastPos.coords.longitude.toFixed(6) : '',
+      speedGps: fmtNum(lastGpsKmh, 1),
+      speedCalc: fmtNum(lastCalcKmh, 1),
+      acc: lastPos ? fmtNum(lastPos.coords.accuracy, 1) : '',
+      head: lastPos && lastPos.coords.heading !== null && !Number.isNaN(lastPos.coords.heading) ? fmtNum(lastPos.coords.heading, 0) : '',
+      dt: fmtNum(lastDt, 2),
+      moc,
+      vis: document.visibilityState === 'hidden' ? 'ẩn' : 'hiện'
+    });
+    $('benchSt').innerHTML = `<span class="ok">Đã ghi mốc ${moc} km/h lúc ${new Date().toLocaleTimeString('vi-VN')}</span>`;
+  });
+
+  // --- 1. Theo dõi GPS ---
+  function onPos(pos) {
+    try {
+      const now = Date.now();
+      const c = pos.coords;
+      const ts = pos.timestamp || now;
+      fixCount++;
+      if (document.visibilityState === 'hidden') {
+        hiddenFixes++;
+        totalHiddenFixes++;
+      }
+
+      let dt = null;
+      let calcKmh = null;
+      if (prevPos) {
+        dt = (ts - (prevPos.timestamp || now)) / 1000;
+        if (dt >= 0.5) {
+          const d = haversine(prevPos.coords.latitude, prevPos.coords.longitude, c.latitude, c.longitude);
+          calcKmh = (d / dt) * 3.6;
+        }
+        if (dt >= 0) dtList.push(dt);
+      }
+      if (typeof c.accuracy === 'number' && Number.isFinite(c.accuracy)) accList.push(c.accuracy);
+
+      const hasGps = typeof c.speed === 'number' && Number.isFinite(c.speed) && c.speed >= 0;
+      const gpsKmh = hasGps ? c.speed * 3.6 : null;
+
+      if (hasGps) {
+        curSpeed = gpsKmh;
+        curSpeedSrc = 'GPS';
+      } else if (calcKmh !== null) {
+        curSpeed = calcKmh;
+        curSpeedSrc = 'tính';
+      } else {
+        curSpeedSrc = 'tính';
+      }
+
+      lastGpsKmh = gpsKmh;
+      lastCalcKmh = calcKmh;
+      lastDt = dt;
+      prevPos = pos;
+      lastPos = pos;
+
+      $('speedVal').textContent = curSpeed === null ? '--' : String(Math.round(curSpeed));
+      $('speedSrc').textContent = curSpeedSrc;
+      $('mAcc').textContent = fmtNum(c.accuracy, 0) || '--';
+      $('mHead').textContent = (typeof c.heading === 'number' && Number.isFinite(c.heading)) ? Math.round(c.heading) : '--';
+      $('mDt').textContent = dt !== null ? dt.toFixed(2) : '--';
+      $('mAge').textContent = String(Math.max(0, now - ts));
+      $('mCnt').textContent = String(fixCount);
+      $('gpsStatus').innerHTML = `<span class="ok">Đang nhận GPS</span> · ${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}`;
+
+      checkOverspeed();
+      drawPip();
+
+      if (map && marker) {
+        try {
+          marker.setLngLat([c.longitude, c.latitude]);
+          if ($('chkFollow').checked) {
+            map.easeTo({ center: [c.longitude, c.latitude], zoom: Math.max(map.getZoom(), 16), duration: 400 });
+          }
+        } catch (e) { showErr('Cập nhật bản đồ', e); }
+      }
+
+      appendLog({
+        time: new Date(ts).toISOString(),
+        lat: c.latitude.toFixed(6),
+        lon: c.longitude.toFixed(6),
+        speedGps: fmtNum(gpsKmh, 1),
+        speedCalc: fmtNum(calcKmh, 1),
+        acc: fmtNum(c.accuracy, 1),
+        head: (typeof c.heading === 'number' && Number.isFinite(c.heading)) ? fmtNum(c.heading, 0) : '',
+        dt: fmtNum(dt, 2),
+        moc: '',
+        vis: document.visibilityState === 'hidden' ? 'ẩn' : 'hiện'
+      });
+    } catch (e) { showErr('Xử lý GPS', e); }
+  }
+
+  function onPosErr(err) {
+    const mapCode = { 1: 'Từ chối quyền vị trí', 2: 'Không xác định được vị trí', 3: 'Hết thời gian chờ (timeout)' };
+    const txt = `${mapCode[err.code] || 'Lỗi GPS'} (${err.code}: ${err.message})`;
+    $('gpsStatus').innerHTML = `<span class="err">${txt}</span>`;
+    showErr('Geolocation', err);
+  }
+
+  try {
+    if (!('geolocation' in navigator)) {
+      $('gpsStatus').innerHTML = '<span class="err">Trình duyệt không hỗ trợ Geolocation.</span>';
+    } else {
+      navigator.geolocation.watchPosition(onPos, onPosErr, {
+        enableHighAccuracy: true,
+        maximumAge: 0,
+        timeout: 10000
+      });
+    }
+  } catch (e) {
+    $('gpsStatus').innerHTML = `<span class="err">${showErr('watchPosition', e)}</span>`;
+  }
+
+  // Nhịp 1 giây: cập nhật PiP, bíp quá tốc độ, tự tra OSM mỗi 15s khi di chuyển >50m
+  setInterval(() => {
+    drawPip();
+    checkOverspeed();
+    if ($('chkAutoOsm').checked && !osmBusy && lastPos && Date.now() - lastOsmMs >= 15000) {
+      const moved = !lastOsmPos || haversine(lastOsmPos.lat, lastOsmPos.lon, lastPos.coords.latitude, lastPos.coords.longitude) > 50;
+      if (moved) queryOsm(false);
+    }
+  }, 1000);
+
+  // --- 9b. Xuất CSV & Tóm tắt JSON ---
+  function buildCsv() {
+    const header = 'thoi_diem,lat,lon,speed_gps_kmh,speed_tinh_kmh,accuracy_m,heading,dt_s,moc_dong_ho,trang_thai';
+    const rows = logs.map(r => [r.time, r.lat, r.lon, r.speedGps, r.speedCalc, r.acc, r.head, r.dt, r.moc, r.vis].join(','));
+    return '\uFEFF' + header + '\n' + rows.join('\n');
+  }
+
+  $('btnCsv').addEventListener('click', async () => {
+    try {
+      const csv = buildCsv();
+      const fname = `tns-maps-thu-${new Date().toISOString().replace(/[:.]/g, '-')}.csv`;
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      let shared = false;
+      try {
+        if (typeof File === 'function' && navigator.share && navigator.canShare) {
+          const file = new File([blob], fname, { type: 'text/csv;charset=utf-8' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: 'Nhật ký TNS Maps thử' });
+            shared = true;
+            $('logSt').textContent = `Đã chia sẻ ${fname} (${logs.length} dòng).`;
+          }
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        showErr('navigator.share', e);
+      }
+      if (!shared) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        $('logSt').textContent = `Đã tải về ${fname} (${logs.length} dòng).`;
+      }
+    } catch (e) { showErr('Xuất CSV', e); }
+  });
+
+  function buildSummary() {
+    let standalone = false;
+    try {
+      standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    } catch (_) {}
+    return JSON.stringify({
+      userAgent: navigator.userAgent,
+      displayModeStandalone: standalone,
+      hoTro: {
+        wakeLock: 'wakeLock' in navigator,
+        pictureInPicture: !!document.pictureInPictureEnabled,
+        webkitPresentationMode: typeof pipVideo.webkitSupportsPresentationMode === 'function',
+        vibrate: typeof navigator.vibrate === 'function'
+      },
+      soLanNhan: fixCount,
+      dtTrungViGiay: median(dtList),
+      saiSoTrungViMet: median(accList),
+      soLanAn: totalHiddenEvents,
+      viTriNhanLucAn: totalHiddenFixes
+    }, null, 2);
+  }
+
+  $('btnSum').addEventListener('click', () => {
+    const txt = buildSummary();
+    $('sumBox').style.display = 'block';
+    $('sumBox').textContent = txt;
+  });
+
+  $('btnCopy').addEventListener('click', async () => {
+    try {
+      const txt = $('sumBox').textContent || buildSummary();
+      $('sumBox').style.display = 'block';
+      $('sumBox').textContent = txt;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(txt);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      $('logSt').innerHTML = '<span class="ok">Đã sao chép JSON tóm tắt.</span>';
+    } catch (e) { showErr('Sao chép', e); }
+  });
+})();
+</script>
+</body>
+</html>
