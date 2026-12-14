@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TNS Maps">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>TNS Maps</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #000; color: #fff; font-family: system-ui, sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  body.vuot { animation: nhay .6s steps(1) infinite; }
+  @keyframes nhay { 0% { background: #c00; } 50% { background: #600; } }
+  main { min-height: 92vh; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 8px; padding: 8px; text-align: center; }
+  #toc { font-size: min(52vw, 45vh); font-weight: 800; line-height: .9; color: #ffeb00; font-variant-numeric: tabular-nums; }
+  body.vuot #toc { color: #fff; }
+  .dv { font-size: 22px; color: #bbb; }
+  #bien { width: min(40vw, 26vh); aspect-ratio: 1; border-radius: 50%; background: #fff; color: #000; border: min(4vw, 2.6vh) solid #d60000;
+    display: flex; align-items: center; justify-content: center; font-size: min(18vw, 12vh); font-weight: 800; }
+  #nguon { font-size: 18px; color: #ddd; margin-top: 4px; }
+  #trangThai { font-size: 16px; color: #aaa; min-height: 1.4em; }
+  button, select { font: inherit; font-size: 18px; padding: 12px 14px; border-radius: 10px; border: 1px solid #555; background: #1c1c1c; color: #fff; }
+  button.chon { background: #ffeb00; color: #000; border-color: #ffeb00; }
+  #batDau { font-size: 26px; font-weight: 700; background: #0a7a2f; border: 0; width: 90%; padding: 18px; }
+  .hang { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  section { padding: 14px 12px; border-top: 1px solid #333; }
+  h2 { font-size: 17px; margin: 0 0 10px; color: #ffeb00; }
+  .ghiChu { font-size: 14px; color: #999; }
+  @media (orientation: landscape) {
+    main { flex-direction: row; flex-wrap: wrap; }
+    #toc { font-size: min(32vw, 62vh); }
+    #bien { width: min(24vw, 46vh); font-size: min(11vw, 21vh); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div><div id="toc">--</div><div class="dv">km/h</div></div>
+  <div><div id="bien" role="img" aria-label="Giới hạn tốc độ">50</div><div id="nguon"></div></div>
+  <div style="width:100%">
+    <button id="batDau">▶ Bắt đầu chạy</button>
+    <div id="trangThai">Chạm “Bắt đầu chạy” một lần trước khi đi.</div>
+  </div>
+</main>
+
+<section>
+  <h2>Giới hạn tốc độ (đặt trước khi đi, hoặc khi dừng)</h2>
+  <div class="hang" id="nutBien">
+    <button data-v="30">30</button><button data-v="40">40</button><button data-v="50">50</button>
+    <button data-v="60">60</button><button data-v="70">70</button><button data-v="80">80</button>
+  </div>
+</section>
+
+<section class="ghiChu">
+  <p>Giữ app mở và màn hình sáng (nên cắm sạc). Khóa màn hình hoặc chuyển app khác thì iPhone ngừng cả GPS.</p>
+  <p>Tốc độ lấy từ GPS điện thoại, có sai số – chỉ để tham khảo. Luôn theo biển báo trên đường.</p>
+</section>
+<script type="module" src="app.js"></script>
+</body>
+</html>
