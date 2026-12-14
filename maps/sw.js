@@ -1,6 +1,6 @@
 // Có mạng thì lấy bản mới (chờ tối đa 3 s), mất mạng thì dùng bản đã lưu.
 const KHO = 'tns-maps';
-const TEP = ['./', 'index.html', 'app.js', 'tocdo.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const TEP = ['./', 'index.html', 'app.js', 'tocdo.js', 'luat.js', 'hopden.js', 'kho.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(KHO).then(c => c.addAll(TEP)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

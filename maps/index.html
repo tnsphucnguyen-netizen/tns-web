@@ -29,6 +29,9 @@
   #batDau { font-size: 26px; font-weight: 700; background: #0a7a2f; border: 0; width: 90%; padding: 18px; }
   .hang { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   section { padding: 14px 12px; border-top: 1px solid #333; }
+  #danhDau { font-size: 24px; font-weight: 700; background: #b35c00; border: 0; width: 90%; padding: 22px; }
+  .chuyen { border: 1px solid #333; border-radius: 10px; padding: 10px; margin-top: 10px; }
+  #tepXuat a { color: #ffeb00; display: block; padding: 8px 0; }
   h2 { font-size: 17px; margin: 0 0 10px; color: #ffeb00; }
   .ghiChu { font-size: 14px; color: #999; }
   @media (orientation: landscape) {
@@ -44,21 +47,36 @@
   <div><div id="bien" role="img" aria-label="Giới hạn tốc độ">50</div><div id="nguon"></div></div>
   <div style="width:100%">
     <button id="batDau">▶ Bắt đầu chạy</button>
+    <button id="danhDau" hidden>⚑ Đánh dấu sự cố</button>
     <div id="trangThai">Chạm “Bắt đầu chạy” một lần trước khi đi.</div>
   </div>
 </main>
 
 <section>
   <h2>Giới hạn tốc độ (đặt trước khi đi, hoặc khi dừng)</h2>
+  <div class="hang">
+    <select id="loaiXe" aria-label="Loại xe"><option value="moto">Xe máy trên 50 cc</option><option value="ganmay">Xe gắn máy ≤ 50 cc / điện nhỏ</option></select>
+    <select id="khuVuc" aria-label="Khu vực"><option value="trong">Trong khu đông dân cư</option><option value="ngoai">Ngoài khu đông dân cư</option></select>
+    <select id="loaiDuong" aria-label="Loại đường"><option value="B">Hai chiều, hoặc một chiều 1 làn</option><option value="A">Đường đôi, hoặc một chiều từ 2 làn</option></select>
+  </div>
+  <p class="ghiChu">Gặp biển tốc độ thì bấm đúng số trên biển; qua hết đoạn đó bấm “Theo luật”.</p>
   <div class="hang" id="nutBien">
-    <button data-v="30">30</button><button data-v="40">40</button><button data-v="50">50</button>
+    <button data-v="0">Theo luật</button><button data-v="30">30</button><button data-v="40">40</button><button data-v="50">50</button>
     <button data-v="60">60</button><button data-v="70">70</button><button data-v="80">80</button>
   </div>
 </section>
 
+<section>
+  <h2>Hộp đen hành trình</h2>
+  <div class="hang"><button id="xemChuyen">Xem chuyến đã ghi</button></div>
+  <div id="tepXuat" role="status"></div>
+  <div id="dsChuyen"></div>
+</section>
+
 <section class="ghiChu">
-  <p>Giữ app mở và màn hình sáng (nên cắm sạc). Khóa màn hình hoặc chuyển app khác thì iPhone ngừng cả GPS.</p>
-  <p>Tốc độ lấy từ GPS điện thoại, có sai số – chỉ để tham khảo. Luôn theo biển báo trên đường.</p>
+  <p>Giữ app mở và màn hình sáng (nên cắm sạc). Khóa màn hình hoặc chuyển app khác thì iPhone ngừng cả GPS và hộp đen (báo cáo sẽ có khoảng trống).</p>
+  <p>Dữ liệu chỉ nằm trên máy này, không gửi đi đâu. Lâu không mở app, iPhone có thể tự xóa: có sự cố thì xuất tệp ngay.</p>
+  <p>Số liệu GPS điện thoại chỉ để tham khảo, có sai số, không thay thế thiết bị đo đã được kiểm định. Luôn theo biển báo trên đường.</p>
 </section>
 <script type="module" src="app.js"></script>
 </body>

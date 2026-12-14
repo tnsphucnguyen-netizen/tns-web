@@ -53,7 +53,8 @@ export function gioiHan(the = {}, loaiXe = 'moto', khuDongDanCu = null) {
   // chưa biết hướng đi nên forward/backward lấy mức thấp
   const rieng = docSo(the[`maxspeed:${xe}`]);
   const huong = [docSo(the['maxspeed:forward']), docSo(the['maxspeed:backward'])].filter(x => x !== null);
-  let bien = rieng ?? docSo(the.maxspeed) ?? (huong.length ? Math.min(...huong) : null);
+  const chung = [docSo(the.maxspeed), ...huong].filter(x => x !== null);
+  const bien = rieng ?? (chung.length ? Math.min(...chung) : null);
   if (bien === null) return { kmh: theoLuat, cam: false, nguon: 'uocTinh', lyDo: lyDoLuat };
 
   if (loaiXe === 'ganmay') return { kmh: Math.min(LUAT.ganmay, bien), cam: false, nguon: 'bien', lyDo: `Biển ${bien}, xe gắn máy tối đa 40` };
