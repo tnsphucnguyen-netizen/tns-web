@@ -19,14 +19,32 @@
   main { min-height: 92vh; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 8px; padding: 8px; text-align: center; }
   #toc { font-size: min(52vw, 45vh); font-weight: 800; line-height: .9; color: #ffeb00; font-variant-numeric: tabular-nums; }
   body.vuot #toc { color: #fff; }
+  body.vuot #bien { box-shadow: 0 0 0 5px #fff; }
+  body.vuot .dv, body.vuot #trangThai { color: #fff; }
   .dv { font-size: 22px; color: #bbb; }
   #bien { width: min(40vw, 26vh); aspect-ratio: 1; border-radius: 50%; background: #fff; color: #000; border: min(4vw, 2.6vh) solid #d60000;
     display: flex; align-items: center; justify-content: center; font-size: min(18vw, 12vh); font-weight: 800; }
+  .hangBien { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
   #nguon { font-size: 18px; color: #ddd; margin-top: 4px; }
+  #khungBanDo { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #151515; }
+  #khungBanDo[hidden] { display: none; }
+  #banDo { position: absolute; inset: 0; }
+  #khungBanDo .cho { margin: 0; padding: 0 16px; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #999; font-size: 15px; }
+  #khungBanDo .maplibregl-ctrl-attrib { color: #000; background: #fff; }
+  #khungBanDo .mui { position: absolute; left: 50%; top: 50%; width: 26px; height: 32px; transform: translate(-50%, -50%);
+    background: #0a84ff; clip-path: polygon(50% 0, 100% 100%, 50% 76%, 0 100%); filter: drop-shadow(0 0 3px #fff); display: none; z-index: 1; }
+  #khungBanDo.co-ban-do .cho { display: none; }
+  #khungBanDo.co-ban-do .mui { display: block; }
+  /* đang chạy: vừa đúng 1 màn hình, bản đồ lấy phần còn lại, không che 2 số */
+  body.chay main { height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    min-height: 0; justify-content: flex-start; gap: 6px; }
+  body.chay #khungBanDo { flex: 1; min-height: 120px; }
+  body.chay #danhDau { padding: 14px; }
   #trangThai { font-size: 16px; color: #aaa; min-height: 1.4em; }
   button, select { font: inherit; font-size: 18px; padding: 12px 14px; border-radius: 10px; border: 1px solid #555; background: #1c1c1c; color: #fff; }
   button.chon { background: #ffeb00; color: #000; border-color: #ffeb00; }
   #batDau { font-size: 26px; font-weight: 700; background: #0a7a2f; border: 0; width: 90%; padding: 18px; }
+  .nut { width: 100%; }
   .hang { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   section { padding: 14px 12px; border-top: 1px solid #333; }
   #danhDau { font-size: 24px; font-weight: 700; background: #b35c00; border: 0; width: 90%; padding: 22px; }
@@ -38,14 +56,22 @@
     main { flex-direction: row; flex-wrap: wrap; }
     #toc { font-size: min(32vw, 62vh); }
     #bien { width: min(24vw, 46vh); font-size: min(11vw, 21vh); }
+    body.chay main { display: grid; grid-template-columns: auto auto 1fr; grid-template-rows: 1fr auto; align-items: center; justify-items: center; }
+    body.chay #toc { font-size: min(21vw, 46vh); }
+    body.chay #bien { width: min(18vw, 40vh); font-size: min(8vw, 18vh); }
+    body.chay .hangBien { max-width: 22vw; }
+    body.chay #khungBanDo { grid-column: 3; grid-row: 1 / 3; align-self: stretch; }
+    /* chữ trạng thái dài không được nới cột, kẻo bản đồ bị bóp */
+    body.chay .nut { grid-column: 1 / 3; grid-row: 2; width: 0; min-width: 100%; }
   }
 </style>
 </head>
 <body>
 <main>
   <div><div id="toc">--</div><div class="dv">km/h</div></div>
-  <div><div id="bien" role="img" aria-label="Giới hạn tốc độ">50</div><div id="nguon"></div></div>
-  <div style="width:100%">
+  <div class="hangBien"><div id="bien" role="img" aria-label="Giới hạn tốc độ">50</div><div id="nguon"></div></div>
+  <div id="khungBanDo" hidden><div id="banDo"></div><span class="mui" aria-hidden="true"></span><p class="cho">Bản đồ hiện khi có vị trí GPS</p></div>
+  <div class="nut">
     <button id="batDau">▶ Bắt đầu chạy</button>
     <button id="danhDau" hidden>⚑ Đánh dấu sự cố</button>
     <div id="trangThai">Chạm “Bắt đầu chạy” một lần trước khi đi.</div>
@@ -76,7 +102,7 @@
 <section class="ghiChu">
   <p>Giữ app mở và màn hình sáng (nên cắm sạc). Khóa màn hình hoặc chuyển app khác thì iPhone ngừng cả GPS và hộp đen (báo cáo sẽ có khoảng trống).</p>
   <p>Dữ liệu chỉ nằm trên máy này, không gửi đi đâu. Lâu không mở app, iPhone có thể tự xóa: có sự cố thì xuất tệp ngay.</p>
-  <p>Giới hạn tốc độ theo bản đồ: dữ liệu đường © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), chưa có đường nhỏ, có thể thiếu hoặc cũ.</p>
+  <p>Giới hạn tốc độ theo bản đồ: dữ liệu đường © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), chưa có đường nhỏ, có thể thiếu hoặc cũ. Bản đồ nền: OpenFreeMap © OpenMapTiles, cần mạng.</p>
   <p>Số liệu GPS điện thoại chỉ để tham khảo, có sai số, không thay thế thiết bị đo đã được kiểm định. Luôn theo biển báo trên đường.</p>
 </section>
 <script type="module" src="app.js"></script>

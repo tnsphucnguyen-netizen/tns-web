@@ -2,6 +2,7 @@ import { taoBoTocDo } from './tocdo.js';
 import { gioiHan } from './luat.js';
 import * as hd from './hopden.js';
 import * as kho from './kho.js';
+import { taoBanDo } from './bando.js';
 import { taoBoKhop, taoBoNapO, THAM_SO as KHOP } from './khop.js';
 
 const $ = id => document.getElementById(id);
@@ -19,6 +20,7 @@ const napO = taoBoNapO(async ten => {
   return r.json();
 });
 let duong = null; // đường OSM đang khớp, null = dùng lựa chọn của người dùng
+const banDo = taoBanDo(document.getElementById('khungBanDo'), document.getElementById('banDo'));
 
 // biển người dùng bấm là biển thật ngoài đường, nên đưa vào thẻ riêng của loại xe
 function tinhGioiHan() {
@@ -85,12 +87,16 @@ function nhanViTri(pos) {
     const d = hd.taoDiem(pos, { tinh: r.tinh, gioiHan: gh.kmh, nguon: (caiDat.bien ? 'bien-ban-chon' : gh.nguon === 'bien' ? 'ban-do' : 'uoc-tinh') + (duong ? ` osm-w${duong.id}` : '') });
     if (mayGhi) mayGhi.them(d); else choGhi.push(d);
   }
+  // sau khi đã ghi hộp đen: bản đồ có hỏng cũng không mất bằng chứng; điểm kém không kéo bản đồ đi
+  if (!r.boQua) try { banDo(lat, lon, heading, r.kmh); } catch (e) { console.error(e); }
   ve();
 }
 
 $('batDau').addEventListener('click', () => {
   dangChay = true;
   $('batDau').hidden = true;
+  document.body.classList.add('chay');
+  $('khungBanDo').hidden = false;
   // iOS chỉ cho phát tiếng sau một thao tác chạm
   const AC = window.AudioContext || window.webkitAudioContext;
   // nhạc chuông gạt im lặng vẫn phải nghe được cảnh báo
