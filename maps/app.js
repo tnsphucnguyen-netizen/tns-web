@@ -2,6 +2,7 @@ import { taoBoTocDo } from './tocdo.js';
 import { gioiHan } from './luat.js';
 import * as hd from './hopden.js';
 import * as kho from './kho.js';
+import { taoBoKhop, taoBoNapO, THAM_SO as KHOP } from './khop.js';
 
 const $ = id => document.getElementById(id);
 const tinhToc = taoBoTocDo();
@@ -10,10 +11,20 @@ let kmh = null, lucNhan = 0, saiSo = null, loiGps = '', dangChay = false, amThan
 const caiDat = { bien: 0, loaiXe: 'moto', khuVuc: 'trong', loaiDuong: 'B' };
 try { Object.assign(caiDat, JSON.parse(docLuu('caiDat'))); } catch { /* chưa lưu */ }
 let mayGhi = null, choGhi = [], loiLuu = '', luc = '', sanSang = null;
+const khop = taoBoKhop();
+const napO = taoBoNapO(async ten => {
+  const r = await fetch(`du_lieu/${ten}.json`);
+  if (r.status === 404) return null; // ô không có đường chính
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+});
+let duong = null; // đường OSM đang khớp, null = dùng lựa chọn của người dùng
 
 // biển người dùng bấm là biển thật ngoài đường, nên đưa vào thẻ riêng của loại xe
 function tinhGioiHan() {
-  const the = caiDat.loaiDuong === 'A' ? { dual_carriageway: 'yes' } : {};
+  const the = { ...duong?.the };
+  // bản đồ không ghi số làn thì theo lựa chọn của người dùng
+  if (caiDat.loaiDuong === 'A' && !the.lanes && !the['lanes:motorcycle'] && !the.dual_carriageway) the.dual_carriageway = 'yes';
   if (caiDat.bien) the[caiDat.loaiXe === 'ganmay' ? 'maxspeed:moped' : 'maxspeed:motorcycle'] = String(caiDat.bien);
   return gioiHan(the, caiDat.loaiXe, caiDat.khuVuc === 'trong');
 }
@@ -32,12 +43,15 @@ function bip() {
 
 function ve() {
   const moi = Date.now() - lucNhan < MAT_TIN_HIEU;
+  if (!moi) duong = null; // mất GPS (vào hầm…) thì không giữ giới hạn của đường cũ
   const v = moi && kmh !== null ? Math.round(kmh) : null;
   $('toc').textContent = v ?? '--';
   const gh = tinhGioiHan();
-  $('bien').textContent = gh.kmh;
-  $('nguon').textContent = gh.nguon === 'bien' ? 'theo biển bạn chọn' : 'ước tính theo luật';
-  const vuot = v !== null && v > gh.kmh;
+  $('bien').textContent = gh.cam ? 'CẤM' : gh.kmh;
+  const ten = duong && (duong.the.name ?? duong.the.ref);
+  $('nguon').textContent = (gh.cam ? gh.lyDo : caiDat.bien ? 'theo biển bạn chọn' : gh.nguon === 'bien' ? 'theo biển trên bản đồ' : 'ước tính theo luật') + (ten ? ` · ${ten}` : '');
+  // cấm thì chỉ báo chữ, không bíp: đường gom sát cao tốc chưa có trong dữ liệu dễ khớp nhầm
+  const vuot = v !== null && !gh.cam && v > gh.kmh;
   document.body.classList.toggle('vuot', vuot);
   if (vuot && Date.now() - tiengBip >= 1900) { tiengBip = Date.now(); bip(); }
   for (const b of $('nutBien').children) b.classList.toggle('chon', Number(b.dataset.v) === caiDat.bien);
@@ -60,10 +74,15 @@ function nhanViTri(pos) {
   saiSo = pos.coords.accuracy;
   // vị trí kém không được làm mới đồng hồ, để số cũ tự hết hạn
   if (!r.boQua) { kmh = r.kmh; lucNhan = Date.now(); }
+  const { latitude: lat, longitude: lon, heading } = pos.coords;
+  const o = napO(lat, lon, Math.max(KHOP.banKinhMin, 2 * saiSo));
+  // đang tải ô mới (qua biên ô) thì giữ đường cũ nếu còn trong các ô đã có, đỡ nhấp nháy
+  duong = o.du ? khop(o.ds, { lat, lon, saiSo, huong: heading, kmh: r.boQua ? null : r.kmh })
+    : o.ds.some(d => d.id === duong?.id) ? duong : null;
   // hộp đen ghi cả điểm kém chính xác (kèm ±m); chỉ bỏ điểm lặp
   if (r.boQua !== 'trung') {
     const gh = tinhGioiHan();
-    const d = hd.taoDiem(pos, { tinh: r.tinh, gioiHan: gh.kmh, nguon: gh.nguon === 'bien' ? 'bien-ban-chon' : 'uoc-tinh' });
+    const d = hd.taoDiem(pos, { tinh: r.tinh, gioiHan: gh.kmh, nguon: (caiDat.bien ? 'bien-ban-chon' : gh.nguon === 'bien' ? 'ban-do' : 'uoc-tinh') + (duong ? ` osm-w${duong.id}` : '') });
     if (mayGhi) mayGhi.them(d); else choGhi.push(d);
   }
   ve();
