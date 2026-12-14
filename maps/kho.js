@@ -22,7 +22,7 @@ async function giaoDich(ten, kieu, lam, thuLai = true) {
       // chờ giao dịch xong (đã ghi đĩa), không chỉ yêu cầu xong
       tx.oncomplete = () => ok(r?.result);
       // chỉ nghe onabort: ở onerror thì tx.error còn null, mất tên ConstraintError
-      tx.onabort = () => loi(tx.error);
+      tx.onabort = () => loi(tx.error ?? new Error('Giao dịch bị hủy'));
     });
   } catch (e) {
     if (!thuLai || e?.name === 'ConstraintError') throw e;

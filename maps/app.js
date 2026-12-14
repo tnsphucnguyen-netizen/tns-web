@@ -164,7 +164,7 @@ async function chuanBiXuat(chuyen, moc, quanh) {
   const diem = quanh ? hd.catQuanh(toanBo, quanh) : toanBo;
   // cửa sổ chưa trôi hết thì phần tương lai không phải "mất dữ liệu"
   const den = quanh ? Math.min(quanh + hd.CUA_SO_SU_CO, Date.now()) : toanBo.at(-1)?.[0];
-  const trong = quanh ? hd.khoangTrongCua(toanBo, quanh - hd.CUA_SO_SU_CO, den) : hd.khoangTrong(toanBo);
+  const trong = quanh ? hd.khoangTrongCua(toanBo, Math.max(quanh - hd.CUA_SO_SU_CO, chuyen), den) : hd.khoangTrong(toanBo);
   const chuoiBam = hong === null ? 'Chuỗi băm trong app: nguyên vẹn.' : `CẢNH BÁO: chuỗi băm trong app hỏng từ lô ${hong}.`;
   const ghiChu = [chuoiBam, ...trong.map(g => `Khoảng trống: ${hd.moTaTrong(g)}.`)].join(' ');
   const ten = 'tns-maps_' + hd.gioIso(quanh ?? chuyen).slice(0, 19).replace(/[:T]/g, '-') + (quanh ? '_su-co' : '_chuyen');
