@@ -181,7 +181,7 @@ async function lietKe() {
     const hang = document.createElement('div');
     hang.className = 'hang';
     for (const m of cua) hang.append(nut(`Xuất sự cố ${gio(m.t)}`, () => chuanBiXuat(chuyen, [m.t], m.t)));
-    hang.append(nut('Xuất cả chuyến', () => chuanBiXuat(chuyen, cua.map(m => m.t))));
+    hang.append(nut('Xuất cả chuyến', () => chuanBiXuat(chuyen, cua.map(m => m.t), undefined, moc.filter(m => m.chuyen === chuyen && m.loai === 'hieu_chuan'))));
     hang.append(nut('Xóa', async () => {
       if (mayGhi?.chuyen === chuyen) return alert('Chuyến đang ghi, không xóa được.');
       if (!confirm(`Xóa vĩnh viễn chuyến này${cua.length ? ` và ${cua.length} đánh dấu sự cố` : ''}?`)) return;
@@ -194,7 +194,7 @@ async function lietKe() {
 }
 
 // iOS chỉ cho mở bảng Chia sẻ ngay sau một lần chạm, nên chuẩn bị tệp trước rồi mới hiện nút Gửi
-async function chuanBiXuat(chuyen, moc, quanh) {
+async function chuanBiXuat(chuyen, moc, quanh, mocHC = []) { // mocHC: mốc hiệu chuẩn, chỉ ghi vào CSV xuất cả chuyến
   await xaGhi();
   const lo = await kho.loCuaChuyen(chuyen);
   const hong = await hd.kiemChuoi(lo);
@@ -207,7 +207,7 @@ async function chuanBiXuat(chuyen, moc, quanh) {
   const ghiChu = [chuoiBam, ...trong.map(g => `Khoảng trống: ${hd.moTaTrong(g)}.`)].join(' ');
   const ten = 'tns-maps_' + hd.gioIso(quanh ?? chuyen).slice(0, 19).replace(/[:T]/g, '-') + (quanh ? '_su-co' : '_chuyen');
   const tep = [
-    new File([hd.xuatCsv(diem, trong)], ten + '.csv', { type: 'text/csv' }),
+    new File([hd.xuatCsv(diem, trong, mocHC)], ten + '.csv', { type: 'text/csv' }),
     new File([hd.xuatGpx(diem, { moc, ghiChu })], ten + '.gpx', { type: 'application/gpx+xml' }),
   ];
   const bam = await Promise.all(tep.map(async f => `${await hd.sha256(await f.arrayBuffer())}  ${f.name}`));
