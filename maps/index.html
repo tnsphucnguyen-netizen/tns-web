@@ -26,6 +26,14 @@
     display: flex; align-items: center; justify-content: center; font-size: min(18vw, 12vh); font-weight: 800; }
   .hangBien { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
   #nguon { font-size: 18px; color: #ddd; margin-top: 4px; }
+  #hieuChuan { font-size: 15px; padding: 8px 12px; margin-top: 6px; }
+  #khungHC { width: 100%; border: 2px solid #b35c00; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; align-items: stretch; overflow: hidden; }
+  #khungHC[hidden] { display: none; }
+  #khungHC p { margin: 0; font-size: 15px; }
+  #khungHC > button { padding: 10px; font-size: 17px; }
+  #mucHC { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; flex: 1; min-height: 0; }
+  #mucHC button { padding: 0; min-height: 0; font-size: min(11vw, 6.5vh); font-weight: 800; background: #ffeb00; color: #000; border: 0; border-radius: 14px; }
+  #xongHC { background: #0a7a2f; border: 0; font-weight: 700; }
   #khungBanDo { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #151515; }
   #khungBanDo[hidden] { display: none; }
   #banDo { position: absolute; inset: 0; }
@@ -38,9 +46,14 @@
   /* đang chạy: vừa đúng 1 màn hình, bản đồ lấy phần còn lại, không che 2 số */
   body.chay main { height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     min-height: 0; justify-content: flex-start; gap: 6px; }
-  body.chay #khungBanDo { flex: 1; min-height: 120px; }
+  body.chay #khungBanDo, body.chay #khungHC { flex: 1; min-height: 120px; }
   body.chay #danhDau { padding: 14px; }
   #trangThai { font-size: 16px; color: #aaa; min-height: 1.4em; }
+  input[type=url], input[type=password] { font: inherit; font-size: 16px; padding: 12px; border-radius: 10px; border: 1px solid #555; background: #1c1c1c; color: #fff; width: 100%; }
+  #bangHC table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+  label { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+  input[type=checkbox] { width: 26px; height: 26px; }
+  #bangHC td, #bangHC th { border: 1px solid #444; padding: 6px; font-size: 15px; }
   button, select { font: inherit; font-size: 18px; padding: 12px 14px; border-radius: 10px; border: 1px solid #555; background: #1c1c1c; color: #fff; }
   button.chon { background: #ffeb00; color: #000; border-color: #ffeb00; }
   #batDau { font-size: 26px; font-weight: 700; background: #0a7a2f; border: 0; width: 90%; padding: 18px; }
@@ -60,7 +73,7 @@
     body.chay #toc { font-size: min(21vw, 46vh); }
     body.chay #bien { width: min(18vw, 40vh); font-size: min(8vw, 18vh); }
     body.chay .hangBien { max-width: 22vw; }
-    body.chay #khungBanDo { grid-column: 3; grid-row: 1 / 3; align-self: stretch; }
+    body.chay #khungBanDo, body.chay #khungHC { grid-column: 3; grid-row: 1 / 3; align-self: stretch; }
     /* chữ trạng thái dài không được nới cột, kẻo bản đồ bị bóp */
     body.chay .nut { grid-column: 1 / 3; grid-row: 2; width: 0; min-width: 100%; }
   }
@@ -68,12 +81,19 @@
 </head>
 <body>
 <main>
-  <div><div id="toc">--</div><div class="dv">km/h</div></div>
+  <div><div id="toc">--</div><div class="dv" id="dv">km/h</div></div>
   <div class="hangBien"><div id="bien" role="img" aria-label="Giới hạn tốc độ">50</div><div id="nguon"></div></div>
+  <div id="khungHC" hidden>
+    <p>Giữ đều tốc độ khoảng 5 giây rồi bấm đúng số <b>đồng hồ xe</b> đang chỉ</p>
+    <div id="mucHC"><button data-v="30">30</button><button data-v="40">40</button><button data-v="50">50</button><button data-v="60">60</button></div>
+    <p id="traHC" role="status">Chưa ghi mốc nào.</p>
+    <button id="xongHC">Xong – xem bảng</button>
+  </div>
   <div id="khungBanDo" hidden><div id="banDo"></div><span class="mui" aria-hidden="true"></span><p class="cho">Bản đồ hiện khi có vị trí GPS</p></div>
   <div class="nut">
     <button id="batDau">▶ Bắt đầu chạy</button>
     <button id="danhDau" hidden>⚑ Đánh dấu sự cố</button>
+    <button id="hieuChuan" hidden>⚙ Hiệu chuẩn đồng hồ xe</button>
     <div id="trangThai">Chạm “Bắt đầu chạy” một lần trước khi đi.</div>
   </div>
 </main>
@@ -99,9 +119,25 @@
   <div id="dsChuyen"></div>
 </section>
 
+<section>
+  <h2>Hiệu chuẩn đồng hồ xe</h2>
+  <p class="ghiChu">Đồng hồ xe máy thường chỉ cao hơn tốc độ thật. Khi đang chạy bấm “Hiệu chuẩn”, giữ đều 30/40/50/60 theo đồng hồ xe, mỗi mức ~5 giây rồi bấm đúng số xe chỉ. Xong sẽ có bảng so sánh.</p>
+  <div class="hang"><button id="xemHC">Bảng hiệu chuẩn chuyến gần nhất</button></div>
+  <div id="bangHC" role="status"></div>
+</section>
+
+<section>
+  <h2>Gửi hộp đen về máy tính (giai đoạn thử)</h2>
+  <p class="ghiChu">Tự gửi CSV từng giây (giờ, tốc độ GPS thô, độ chính xác, số app hiện, mốc hiệu chuẩn, tọa độ) vào Google Drive của tác giả. Chỉ dán địa chỉ Apps Script do chính bạn triển khai (dán nhầm địa chỉ lạ là lộ mã); app không có sẵn địa chỉ hay mã.</p>
+  <div class="hang"><input id="guiUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" aria-label="Địa chỉ nhận" autocomplete="off">
+  <input id="guiMa" type="password" placeholder="Mã gửi" aria-label="Mã gửi" autocomplete="off"></div>
+  <div class="hang"><label><input id="guiBat" type="checkbox"> Bật tự gửi</label><button id="guiNgay">Gửi ngay</button></div>
+  <div id="guiTrangThai" role="status" class="ghiChu"></div>
+</section>
+
 <section class="ghiChu">
   <p>Giữ app mở và màn hình sáng (nên cắm sạc). Khóa màn hình hoặc chuyển app khác thì iPhone ngừng cả GPS và hộp đen (báo cáo sẽ có khoảng trống).</p>
-  <p>Dữ liệu chỉ nằm trên máy này, không gửi đi đâu. Lâu không mở app, iPhone có thể tự xóa: có sự cố thì xuất tệp ngay.</p>
+  <p>Dữ liệu nằm trên máy này; chỉ gửi đi khi chính bạn bật “Gửi hộp đen” ở trên, và chỉ tới Google Drive của bạn. Lâu không mở app, iPhone có thể tự xóa: có sự cố thì xuất tệp ngay.</p>
   <p>Giới hạn tốc độ theo bản đồ: dữ liệu đường © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), chưa có đường nhỏ, có thể thiếu hoặc cũ. Bản đồ nền: OpenFreeMap © OpenMapTiles, cần mạng.</p>
   <p>Số liệu GPS điện thoại chỉ để tham khảo, có sai số, không thay thế thiết bị đo đã được kiểm định. Luôn theo biển báo trên đường.</p>
 </section>

@@ -4,16 +4,16 @@ export const KHOANG_TRONG = 5000;   // ms giữa 2 điểm lớn hơn thế là 
 export const MIEN_TRU = 'Số liệu GPS điện thoại chỉ để tham khảo, có sai số, không thay thế thiết bị đo đã được kiểm định.';
 
 // thứ tự cố định để băm ổn định; không đổi thứ tự, chỉ thêm ở cuối
-export const COT = ['t', 'lat', 'lon', 'gps', 'tinh', 'saiSo', 'huong', 'gioiHan', 'nguon'];
+export const COT = ['t', 'lat', 'lon', 'gps', 'tinh', 'saiSo', 'huong', 'gioiHan', 'nguon', 'hien']; // hien = số app tính (chưa nhân hệ số xe); chuyến cũ chưa có
 const lamTron = (x, n) => Number.isFinite(x) ? Number(x.toFixed(n)) : null;
 
-export function taoDiem(pos, { tinh = null, gioiHan = null, nguon = null } = {}) {
+export function taoDiem(pos, { tinh = null, gioiHan = null, nguon = null, hien = null } = {}) {
   const c = pos.coords;
   return [
     Math.round(pos.timestamp), lamTron(c.latitude, 6), lamTron(c.longitude, 6),
     c.speed != null && c.speed >= 0 ? lamTron(c.speed * 3.6, 1) : null, lamTron(tinh, 1),
     lamTron(c.accuracy, 1), c.heading != null && c.heading >= 0 ? lamTron(c.heading, 0) : null,
-    gioiHan, nguon,
+    gioiHan, nguon, lamTron(hien, 1),
   ];
 }
 
@@ -71,8 +71,18 @@ export function gioIso(t) {
     (lech < 0 ? '-' : '+') + hai(Math.floor(Math.abs(lech) / 60)) + ':' + hai(Math.abs(lech) % 60);
 }
 
-export function xuatCsv(diem, trong = []) {
-  const dau = 'thoi_diem,lat,lon,toc_do_gps_kmh,toc_do_tinh_kmh,sai_so_m,huong_do,gioi_han_kmh,nguon_gioi_han,khoang_trong_truoc_s,ghi_chu';
+// moc: mốc hiệu chuẩn {t, xeChi}; ghi vào điểm đầu tiên từ lúc bấm trở đi
+export function xuatCsv(diem, trong = [], moc = []) {
+  const dau = 'thoi_diem,lat,lon,toc_do_gps_kmh,toc_do_tinh_kmh,sai_so_m,huong_do,gioi_han_kmh,nguon_gioi_han,khoang_trong_truoc_s,ghi_chu,toc_do_app_kmh,xe_chi_kmh';
+  // mốc gắn vào điểm đầu tiên từ lúc bấm (bấm sau điểm cuối thì gắn điểm cuối); nhiều mốc cùng dòng thì nối '|'; giờ bấm thật ghi ở ghi_chu
+  const xe = new Map(), gioBam = new Map();
+  for (const m of moc.filter(m => m.loai === 'hieu_chuan').sort((a, b) => a.t - b.t)) {
+    const i = diem.findIndex(d => d[0] >= m.t);
+    const k = i >= 0 ? i : diem.length - 1;
+    if (k < 0) continue;
+    xe.set(k, (xe.has(k) ? xe.get(k) + '|' : '') + m.xeChi);
+    gioBam.set(k, [...(gioBam.get(k) ?? []), `hieu chuan xe chi ${m.xeChi} bam luc ${gioIso(m.t)}`]);
+  }
   const dong = diem.map((d, i) => {
     const truoc = trong.find(g => g.den === d[0]);
     const sau = i === diem.length - 1 && trong.find(g => g.tu === d[0]);
@@ -80,8 +90,11 @@ export function xuatCsv(diem, trong = []) {
     const chu = [
       i === 0 && truoc && (truoc.tu ? `khong co du lieu tu ${gioIso(truoc.tu)}` : 'khong co du lieu truoc diem nay'),
       sau && (sau.den ? `khong co du lieu den ${gioIso(sau.den)}` : 'khong co du lieu sau diem nay'),
+      ...(gioBam.get(i) ?? []),
     ].filter(Boolean).join('; ');
-    return [gioIso(d[0]), ...d.slice(1).map(x => x ?? ''), tu ? Math.round((d[0] - tu) / 1000) : '', chu].join(',');
+    // cột theo vị trí cố định (chuyến cũ chỉ có 9 phần tử): đủ cột ở mọi dòng
+    const c = i2 => d[i2] ?? '';
+    return [gioIso(d[0]), c(1), c(2), c(3), c(4), c(5), c(6), c(7), c(8), tu ? Math.round((d[0] - tu) / 1000) : '', chu, c(9), xe.get(i) ?? ''].join(',');
   });
   return '\uFEFF' + [dau, ...dong].join('\r\n') + '\r\n';
 }
