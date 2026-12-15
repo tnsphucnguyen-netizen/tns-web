@@ -8,7 +8,8 @@ export const THAM_SO = {
   heSoSaiSo: 1.5,   // dịch ít hơn hệ số × sai số cũng là rung
   cuaSo: 3,         // s – tự tính trên cửa sổ này để bớt nhiễu
   dtMuot: 4,        // s – gián đoạn lâu hơn thì bỏ số đang làm mượt
-  heSoMuot: 0.6,    // 1 = không làm mượt
+  heSoMuot: 0.35,   // hệ số làm mượt khi đi đều (1 = không làm mượt); đo trên chuyến thật 15/12: số nhảy 0,50 → 0,35 km/h
+  nhanTren: 4,      // km/h – số mới lệch số đang hiện từ mức này trở lên thì bám hẳn (không làm mượt)
 };
 
 export function khoangCach(lat1, lon1, lat2, lon2) {
@@ -45,7 +46,12 @@ export function taoBoTocDo(ts = THAM_SO) {
     if (v !== null) {
       // về 0 ngay khi dừng; khi vừa lăn bánh không kéo số cũ 0 vào trung bình
       if (v < ts.nguongDung) muot = 0;
-      else muot = muot ? muot + ts.heSoMuot * (v - muot) : v;
+      else if (!muot) muot = v;
+      else {
+        // đi đều thì làm mượt cho êm; lệch càng lớn (đang tăng/giảm ga) càng bám nhanh để không trễ
+        const a = ts.heSoMuot + (1 - ts.heSoMuot) * Math.min(1, Math.abs(v - muot) / ts.nhanTren);
+        muot += a * (v - muot);
+      }
     }
     return { kmh: muot, gps, tinh, boQua: null };
   };

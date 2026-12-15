@@ -22,6 +22,8 @@
   body.vuot #bien { box-shadow: 0 0 0 5px #fff; }
   body.vuot .dv, body.vuot #trangThai { color: #fff; }
   .dv { font-size: 22px; color: #bbb; }
+  .xe { font-size: 20px; color: #8fe3ff; margin-top: 2px; }
+  body.vuot .xe { color: #fff; }
   #bien { width: min(40vw, 26vh); aspect-ratio: 1; border-radius: 50%; background: #fff; color: #000; border: min(4vw, 2.6vh) solid #d60000;
     display: flex; align-items: center; justify-content: center; font-size: min(18vw, 12vh); font-weight: 800; }
   .hangBien { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
@@ -54,6 +56,8 @@
   label { display: flex; align-items: center; gap: 10px; font-size: 18px; }
   input[type=checkbox] { width: 26px; height: 26px; }
   #bangHC td, #bangHC th { border: 1px solid #444; padding: 6px; font-size: 15px; }
+  #bangHC tr.dat td:last-child { color: #4cd964; font-weight: 700; }
+  #bangHC tr.loai td:last-child { color: #ff9a8a; text-align: left; }
   button, select { font: inherit; font-size: 18px; padding: 12px 14px; border-radius: 10px; border: 1px solid #555; background: #1c1c1c; color: #fff; }
   button.chon { background: #ffeb00; color: #000; border-color: #ffeb00; }
   #batDau { font-size: 26px; font-weight: 700; background: #0a7a2f; border: 0; width: 90%; padding: 18px; }
@@ -81,10 +85,10 @@
 </head>
 <body>
 <main>
-  <div><div id="toc">--</div><div class="dv" id="dv">km/h</div></div>
+  <div><div id="toc">--</div><div class="dv" id="dv">km/h</div><div class="xe" id="xe" hidden></div></div>
   <div class="hangBien"><div id="bien" role="img" aria-label="Giới hạn tốc độ">50</div><div id="nguon"></div></div>
   <div id="khungHC" hidden>
-    <p>Giữ đều tốc độ khoảng 5 giây rồi bấm đúng số <b>đồng hồ xe</b> đang chỉ</p>
+    <p>Giữ đều ~10 giây rồi chạm số <b>đồng hồ xe</b> đang chỉ · chỉ chạy đúng luật, chạm nhanh, không nhìn máy lâu</p>
     <div id="mucHC"><button data-v="30">30</button><button data-v="40">40</button><button data-v="50">50</button><button data-v="60">60</button></div>
     <p id="traHC" role="status">Chưa ghi mốc nào.</p>
     <button id="xongHC">Xong – xem bảng</button>
@@ -93,7 +97,7 @@
   <div class="nut">
     <button id="batDau">▶ Bắt đầu chạy</button>
     <button id="danhDau" hidden>⚑ Đánh dấu sự cố</button>
-    <button id="hieuChuan" hidden>⚙ Hiệu chuẩn đồng hồ xe</button>
+    <button id="hieuChuan" hidden>🧪 Bài test đồng hồ xe</button>
     <div id="trangThai">Chạm “Bắt đầu chạy” một lần trước khi đi.</div>
   </div>
 </main>
@@ -120,9 +124,16 @@
 </section>
 
 <section>
-  <h2>Hiệu chuẩn đồng hồ xe</h2>
-  <p class="ghiChu">Đồng hồ xe máy thường chỉ cao hơn tốc độ thật. Khi đang chạy bấm “Hiệu chuẩn”, giữ đều 30/40/50/60 theo đồng hồ xe, mỗi mức ~5 giây rồi bấm đúng số xe chỉ. Xong sẽ có bảng so sánh.</p>
-  <div class="hang"><button id="xemHC">Bảng hiệu chuẩn chuyến gần nhất</button></div>
+  <h2>Bài test đồng hồ xe</h2>
+  <p class="ghiChu">Đồng hồ xe máy thường chỉ cao hơn tốc độ thật vài km/h. Khi đang chạy bấm “Bài test”, rồi chạm số xe đang chỉ đúng lúc nó ổn định. App chỉ giữ mốc hợp lệ và hiện thêm dòng nhỏ “đồng hồ xe ≈ N”; số lớn vẫn là tốc độ thật.</p>
+  <ol class="ghiChu">
+    <li>Giữ đều 30 / 40 / 50 / 60 theo đồng hồ xe, mỗi mức ~10 giây rồi chạm số. Đi và về mỗi mức 1 lần.</li>
+    <li>Tăng từ 20 lên 50 rồi giảm.</li>
+    <li>Dừng đèn đỏ.</li>
+    <li>Đi qua đoạn mất GPS (hầm, dưới cầu) nếu có.</li>
+  </ol>
+  <p class="ghiChu"><b>An toàn:</b> chỉ chạy đúng luật, chạm nhanh, không nhìn máy lâu.</p>
+  <div class="hang"><button id="xemHC">Bảng bài test chuyến gần nhất</button></div>
   <div id="bangHC" role="status"></div>
 </section>
 

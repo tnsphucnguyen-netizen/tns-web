@@ -1,64 +1,92 @@
-// Hiệu chuẩn đồng hồ xe: người lái giữ đều tốc độ rồi bấm số xe đang chỉ; so với GPS thô và số app hiện.
-// Điểm: [t, lat, lon, gps, tinh, saiSo, huong, gioiHan, nguon, hien] (hien = số app tính, chưa nhân hệ số).
+// Bài test đồng hồ xe: người lái giữ đều tốc độ rồi bấm số xe đang chỉ; so với GPS thô (đã lọc mốc hỏng).
+// Điểm: [t, lat, lon, gps, tinh, saiSo, huong, gioiHan, nguon, hien] (hien = số app tính).
 export const MUC = [30, 40, 50, 60];
-export const CUA_SO = 6000;    // ms lấy trước lúc bấm
-export const DEU_TOI_DA = 2;   // km/h: độ lệch chuẩn của GPS trong cửa sổ, quá thế là chưa chạy đều
-export const LECH_TI_LE = 0.05; // các mức lệch nhau quá 5% thì không có tỉ lệ chung
-export const HE_SO = [0.9, 1.3]; // ngoài khoảng này gần như chắc chắn bấm nhầm số
-export const LECH_APP = 1.5;   // km/h: app hiện chênh GPS thô hơn thế khi chạy đều = lỗi làm mượt/lọc của app
+export const QUANH = 10000;      // ms mỗi bên lúc bấm để tìm đoạn đều nhất
+export const CUA_SO = 4500;      // ms: một cửa sổ "5 giây" (≥ 4 điểm)
+export const GPS_TOI_THIEU = 15; // km/h: chậm hơn thì sai số GPS chiếm ưu thế, không dùng
+export const DEU_TOI_DA = 2;     // km/h: độ lệch chuẩn trong cửa sổ, quá thế là chưa chạy đều
+export const SAI_SO_TOI_DA = 10; // m: sai số vị trí lớn nhất trong cửa sổ
+export const LECH_LUC_BAM = 3;  // km/h: đoạn đều chọn phải khớp GPS ngay lúc bấm (không lấy đoạn đều xảy ra SAU khi đã đổi tốc độ)
+export const TI_LE = [0.9, 1.35]; // xe chỉ / GPS ngoài khoảng này gần như chắc chắn bấm nhầm số
+export const RONG_TOI_THIEU = 20; // km/h: dải tốc độ tối thiểu mới thử mô hình a·v + b
 
 const tb = a => a.reduce((s, x) => s + x, 0) / a.length;
 const sd = a => Math.sqrt(tb(a.map(x => (x - tb(a)) ** 2)));
 const lam = (x, n = 1) => Number(x.toFixed(n));
+const trungVi = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
-export function bangHieuChuan(diem, moc) {
+// Đánh giá 1 mốc: chọn cửa sổ ~5 s đều nhất trong ±10 s quanh lúc bấm, rồi kiểm các điều kiện.
+export function danhGiaMoc(diem, m) {
+  const kq = { t: m.t, xeChi: m.xeChi, ok: false, lyDo: 'mất GPS quanh lúc bấm', gps: null, lech: null, tiLe: null };
+  if (!(m.xeChi > 0)) { kq.lyDo = 'số xe chỉ không hợp lệ'; return kq; }
+  // bấm giữa lúc GPS đứt (đoạn trống > 3 s) thì không biết lúc đó chạy bao nhiêu → loại, dù GPS có lại ngay sau
+  const truoc = diem.findLast(d => d[0] <= m.t && d[3] != null), sau = diem.find(d => d[0] >= m.t && d[3] != null);
+  if (!truoc || !sau || sau[0] - truoc[0] > 3000) return kq;
+  const gpsBam = sau[0] === truoc[0] ? truoc[3] : truoc[3] + (sau[3] - truoc[3]) * (m.t - truoc[0]) / (sau[0] - truoc[0]);
+  const p = diem.filter(d => Math.abs(d[0] - m.t) <= QUANH && d[3] != null);
+  const cuaSo = [];
+  for (let i = 0; i < p.length; i++) {
+    const w = [p[i]];
+    for (let j = i + 1; j < p.length && p[j][0] - p[i][0] <= CUA_SO; j++) { if (p[j][0] - p[j - 1][0] > 2000) break; w.push(p[j]); }
+    if (w.length < 4 || w.at(-1)[0] - w[0][0] < 3000) continue;
+    const g = w.map(d => d[3]), tam = (w[0][0] + w.at(-1)[0]) / 2;
+    cuaSo.push({ gps: tb(g), sd: sd(g), lechBam: Math.abs(tb(g) - gpsBam), sai: Math.max(...w.map(d => d[5] ?? Infinity)), xa: Math.abs(tam - m.t) / 1000 });
+  }
+  if (!cuaSo.length) return kq;
+  const chamQua = c => c.gps <= GPS_TOI_THIEU, khongDeu = c => c.sd >= DEU_TOI_DA || c.lechBam > LECH_LUC_BAM, saiSo = c => c.sai > SAI_SO_TOI_DA;
+  const tot = cuaSo.filter(c => !chamQua(c) && !khongDeu(c) && !saiSo(c)).sort((a, b) => (a.sd + 0.05 * a.xa) - (b.sd + 0.05 * b.xa))[0];
+  const gan = tot ?? cuaSo.sort((a, b) => a.xa - b.xa)[0]; // không có cửa sổ tốt: lấy đoạn gần lúc bấm nhất để giải thích
+  kq.gps = lam(gan.gps);
+  if (!tot) { kq.lyDo = chamQua(gan) ? 'đứng yên / chạy chậm (GPS ≤ 15)' : khongDeu(gan) ? 'chưa chạy đều (lệch ≥ 2)' : 'sai số vị trí > 10 m'; return kq; }
+  kq.tiLe = lam(m.xeChi / tot.gps, 3); kq.lech = lam(m.xeChi - tot.gps);
+  if (kq.tiLe < TI_LE[0] || kq.tiLe > TI_LE[1]) { kq.lyDo = `xe chỉ ${m.xeChi} mà GPS ${kq.gps}: lệch quá, bấm nhầm số?`; return kq; }
+  kq.ok = true; kq.lyDo = 'đạt';
+  return kq;
+}
+// bấm đúp (cùng số xe chỉ trong vòng 10 s) chỉ là 1 phép đo: mốc sau bị loại, không được tính thành 2 mốc độc lập
+export const GOP_MOC = 10000;
+export function danhGiaTatCa(diem, moc) {
+  const gan = new Map();
   return moc.filter(m => m.loai === 'hieu_chuan').sort((a, b) => a.t - b.t).map(m => {
-    const w = diem.filter(d => d[0] > m.t - CUA_SO && d[0] <= m.t && d[3] != null);
-    const kq = { t: m.t, xeChi: m.xeChi, n: w.length, gps: null, hien: null, tiLe: null, deu: false };
-    if (w.length < 3) return kq;
-    const g = w.map(d => d[3]), h = w.map(d => d[9]).filter(x => x != null);
-    kq.gps = lam(tb(g)); kq.hien = h.length ? lam(tb(h)) : null; kq.tiLe = lam(kq.gps / m.xeChi, 3);
-    kq.deu = sd(g) <= DEU_TOI_DA && kq.gps >= 5;
-    return kq;
+    const truoc = gan.get(m.xeChi);
+    gan.set(m.xeChi, m.t);
+    if (truoc !== undefined && m.t - truoc < GOP_MOC) return { t: m.t, xeChi: m.xeChi, ok: false, lyDo: 'bấm đúp, trùng mốc ngay trước', gps: null, lech: null, tiLe: null };
+    return danhGiaMoc(diem, m);
   });
 }
 
-// Độ trễ của số app so với GPS thô: dịch GPS lùi s giây sao cho khớp số app nhất (cần chuyến có đổi tốc độ).
-export function doTre(diem, toiDa = 8) {
-  const theoGiay = new Map(diem.filter(d => d[3] != null).map(d => [Math.round(d[0] / 1000), d[3]]));
-  const cap = diem.filter(d => d[3] != null && d[9] != null).map(d => [Math.round(d[0] / 1000), d[9], d[3]]);
-  if (cap.length < 30 || sd(cap.map(c => c[2])) < 3) return null;
-  const sai = s => { const l = cap.map(([t, h]) => theoGiay.has(t - s) ? Math.abs(h - theoGiay.get(t - s)) : null).filter(x => x != null); return l.length > 20 ? tb(l) : Infinity; };
-  let tot = 0;
-  for (let s = 1; s <= toiDa; s++) if (sai(s) < sai(tot)) tot = s;
-  return Number.isFinite(sai(0)) ? { giay: tot, sai0: lam(sai(0)), saiTot: lam(sai(tot)) } : null;
+// Mô hình đồng hồ xe từ các mốc đạt [{gps, xeChi}]: độ lệch cộng (trung vị); khi có ≥ 3 mốc trải ≥ 20 km/h và a·v + b tốt hơn rõ rệt thì dùng nó.
+export function moHinhXe(hopLe) {
+  hopLe = hopLe.filter(r => Number.isFinite(r.gps) && Number.isFinite(r.xeChi));
+  if (hopLe.length < 2) return null;
+  const b = trungVi(hopLe.map(r => r.xeChi - r.gps));
+  const rmse = f => Math.sqrt(tb(hopLe.map(r => (r.xeChi - f(r.gps)) ** 2)));
+  const cong = { loai: 'cong', a: 1, b: lam(b, 2), n: hopLe.length, rmse: lam(rmse(v => v + b), 2) };
+  const g = hopLe.map(r => r.gps);
+  if (hopLe.length < 3 || Math.max(...g) - Math.min(...g) < RONG_TOI_THIEU) return cong;
+  const gt = tb(g), xt = tb(hopLe.map(r => r.xeChi));
+  const a = hopLe.reduce((s, r) => s + (r.gps - gt) * (r.xeChi - xt), 0) / hopLe.reduce((s, r) => s + (r.gps - gt) ** 2, 0);
+  const b2 = xt - a * gt, e = rmse(v => a * v + b2);
+  return a >= 0.85 && a <= 1.2 && cong.rmse - e >= 1 && e <= 0.5 * cong.rmse
+    ? { loai: 'tuyen', a: lam(a, 3), b: lam(b2, 2), n: hopLe.length, rmse: lam(e, 2) } : cong;
 }
+export const xeChiTu = (mo, kmh) => (kmh < 3 ? 0 : Math.round(mo.a * kmh + mo.b));
 
-export function ketLuan(hang, tre = null) {
-  const ok = hang.filter(r => r.deu);
-  const chu = [];
-  const ketQua = { hang, loai: 'thieu', heSo: null, chu };
-  if (new Set(ok.map(r => r.xeChi)).size < 2) { chu.push(`Mới có ${ok.length} mốc dùng được ở ${new Set(ok.map(r => r.xeChi)).size} mức (cần giữ đều ≥ 5 s ở ít nhất 2 mức khác nhau).`); return ketQua; }
-  const tl = ok.map(r => r.tiLe);
-  const lech = Math.max(...tl) - Math.min(...tl);
-  if (lech <= LECH_TI_LE) {
-    const h = lam(tb(ok.map(r => r.xeChi / r.gps)), 3);
-    if (h < HE_SO[0] || h > HE_SO[1]) {
-      ketQua.loai = 'voLy';
-      chu.push(`Hệ số ×${h} nằm ngoài khoảng hợp lý ${HE_SO[0]}–${HE_SO[1]}: có thể bấm nhầm số xe chỉ → không đề xuất, hãy đo lại.`);
-    } else {
-      ketQua.loai = 'tiLe'; ketQua.heSo = h;
-      chu.push(`Lệch theo tỉ lệ cố định: xe chỉ ${h >= 1 ? 'cao' : 'thấp'} hơn GPS khoảng ${lam(Math.abs(h - 1) * 100)}% ở mọi mức → hệ số ×${h}.`);
-    }
-  } else {
-    ketQua.loai = 'khongDeu';
-    chu.push(`Mức lệch đổi theo tốc độ (GPS/xe từ ${Math.min(...tl)} đến ${Math.max(...tl)}), một hệ số chung không đủ chính xác → đo lại hoặc báo tác giả.`);
-  }
-  const co = ok.filter(r => r.hien != null);
-  if (co.length) {
-    const l = tb(co.map(r => Math.abs(r.hien - r.gps)));
-    if (l > LECH_APP) chu.push(`Khi chạy đều, số app hiện chênh GPS thô trung bình ${lam(l)} km/h → lỗi lọc/làm mượt của app.`);
-  }
-  if (tre) chu.push(tre.giay >= 2 ? `Số app trễ khoảng ${tre.giay} giây so với GPS thô khi đổi tốc độ (sai lệch ${tre.sai0} → ${tre.saiTot} km/h nếu dịch ${tre.giay} giây).` : 'Không thấy số app trễ so với GPS thô.');
-  return ketQua;
+// Độ trễ của số app so với GPS thô khi đang đổi tốc độ (dịch GPS lùi s giây, bước 0,05 s, cho khớp số app nhất).
+export function doTre(diem) {
+  const d = diem.filter(x => x[3] != null && x[9] != null).map(x => ({ t: x[0] / 1000, g: x[3], h: x[9] }));
+  const noiSuy = t => {
+    let lo = 0, hi = d.length; // tìm nhị phân: chuyến dài (hàng chục nghìn điểm) vẫn nhanh
+    while (lo < hi) { const g = (lo + hi) >> 1; if (d[g].t >= t) hi = g; else lo = g + 1; }
+    const i = lo === d.length ? -1 : lo;
+    if (i <= 0) return null;
+    const a = d[i - 1], b = d[i];
+    return b.t - a.t > 2.5 ? null : a.g + (b.g - a.g) * (t - a.t) / (b.t - a.t);
+  };
+  const tang = d.filter((x, i) => i && i < d.length - 1 && d[i + 1].t - d[i - 1].t <= 2.5 && x.g > 8 && Math.abs((d[i + 1].g - d[i - 1].g) / (d[i + 1].t - d[i - 1].t)) > 1.5);
+  if (tang.length < 8) return null;
+  const sai = s => { const l = tang.map(x => { const g = noiSuy(x.t - s); return g === null ? null : Math.abs(x.h - g); }).filter(v => v !== null); return l.length >= 8 ? tb(l) : Infinity; };
+  let tot = 0;
+  for (let s = 0.05; s <= 3.001; s += 0.05) if (sai(s) < sai(tot) - 1e-9) tot = s;
+  return Number.isFinite(sai(0)) ? { giay: lam(tot, 2), lech: lam(sai(0)), n: tang.length } : null;
 }

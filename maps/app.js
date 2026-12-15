@@ -3,7 +3,7 @@ import { gioiHan } from './luat.js';
 import * as hd from './hopden.js';
 import * as kho from './kho.js';
 import { taoBanDo } from './bando.js';
-import { bangHieuChuan, doTre, ketLuan } from './hieuchuan.js';
+import { danhGiaTatCa, moHinhXe, xeChiTu, doTre } from './hieuchuan.js';
 import { guiHangDoi, taoGui, tenTep, URL_HOP_LE } from './guive.js';
 import { taoBoKhop, taoBoNapO, THAM_SO as KHOP } from './khop.js';
 
@@ -11,9 +11,11 @@ const $ = id => document.getElementById(id);
 const tinhToc = taoBoTocDo();
 const MAT_TIN_HIEU = 4000; // ms không có vị trí mới → không hiện số cũ
 let kmh = null, lucNhan = 0, saiSo = null, loiGps = '', dangChay = false, amThanh = null, giuSang = null, tiengBip = 0;
-const caiDat = { bien: 0, loaiXe: 'moto', khuVuc: 'trong', loaiDuong: 'B', heSo: 1 };
+const caiDat = { bien: 0, loaiXe: 'moto', khuVuc: 'trong', loaiDuong: 'B' };
 try { Object.assign(caiDat, JSON.parse(docLuu('caiDat'))); } catch { /* chưa lưu */ }
+delete caiDat.heSo; // bản cũ từng cho nhân hệ số vào số lớn; nay số lớn luôn là tốc độ thật
 let mayGhi = null, choGhi = [], loiLuu = '', luc = '', sanSang = null;
+let moXe = null; // mô hình đồng hồ xe từ bài test (null = chưa đủ 2 mốc đạt); khai báo sớm vì ve() dùng
 // tự gửi hộp đen (giai đoạn thử): cấu hình do tác giả tự nhập, không có sẵn trong mã
 const gui = { bat: false, url: '', ma: '', gon: '', daGui: {}, dang: false, lan: 0 };
 try { Object.assign(gui, JSON.parse(docLuu('guiCauHinh')), { daGui: JSON.parse(docLuu('guiDaGui')) ?? {} }); } catch { /* chưa cấu hình */ }
@@ -53,10 +55,10 @@ function ve() {
   const moi = Date.now() - lucNhan < MAT_TIN_HIEU;
   if (!moi) duong = null; // mất GPS (vào hầm…) thì không giữ giới hạn của đường cũ
   const thuc = moi && kmh !== null ? Math.round(kmh) : null;
-  // hệ số khớp đồng hồ xe chỉ đổi số hiện; cảnh báo vượt giới hạn luôn tính theo tốc độ thật
-  const v = thuc === null ? null : Math.round(kmh * caiDat.heSo);
-  $('toc').textContent = v ?? '--';
-  $('dv').textContent = caiDat.heSo === 1 ? 'km/h' : `km/h · ×${caiDat.heSo} theo xe`;
+  // số lớn và cảnh báo vượt luôn theo tốc độ thật; "đồng hồ xe ≈" chỉ là dòng tham khảo khi bài test đã có ≥ 2 mốc đạt
+  $('toc').textContent = thuc ?? '--';
+  $('xe').hidden = !(moXe && thuc !== null);
+  if (!$('xe').hidden) $('xe').textContent = `đồng hồ xe ≈ ${xeChiTu(moXe, kmh)}`;
   const gh = tinhGioiHan();
   $('bien').textContent = gh.cam ? 'CẤM' : gh.kmh;
   const ten = duong && (duong.the.name ?? duong.the.ref);
@@ -251,9 +253,26 @@ window.addEventListener('pagehide', xaGhi);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 ve();
 
-// ===== Hiệu chuẩn đồng hồ xe =====
+// ===== Bài test đồng hồ xe =====
+// hcDaXet: t của mốc → {gps, xeChi} nếu ĐẠT, 0 nếu LOẠI (chỉ xét 1 lần, khi đã đủ dữ liệu quanh mốc)
+const hcDaXet = (() => { try { return JSON.parse(docLuu('hcDaXet')) ?? {}; } catch { return {}; } })();
+const hcTu = () => Number(docLuu('hcTu')) || 0; // "Quên các mốc cũ" (đổi xe): chỉ tính mốc bấm sau lúc này
+const tinhMoXe = () => { moXe = moHinhXe(Object.entries(hcDaXet).filter(([t, v]) => v && Number(t) > hcTu()).map(([, v]) => v)); ve(); };
+async function capNhatMoHinh() {
+  await xaGhi();
+  const moc = (await kho.tatCaMoc()).filter(m => m.loai === 'hieu_chuan' && Date.now() - m.t > 11000 && !(m.t in hcDaXet));
+  for (const chuyen of new Set(moc.map(m => m.chuyen))) {
+    const diem = hd.cacDiem(await kho.loCuaChuyen(chuyen));
+    for (const r of danhGiaTatCa(diem, moc.filter(m => m.chuyen === chuyen))) hcDaXet[r.t] = r.ok ? { gps: r.gps, xeChi: r.xeChi } : 0;
+  }
+  if (moc.length) ghiLuu('hcDaXet', JSON.stringify(hcDaXet));
+  tinhMoXe();
+}
+tinhMoXe();
+capNhatMoHinh().catch(() => {});
+
 let soMocHC = 0;
-const hienHC = bat => { $('khungHC').hidden = !bat; $('khungBanDo').hidden = bat; $('hieuChuan').textContent = bat ? '⚙ Thoát hiệu chuẩn' : '⚙ Hiệu chuẩn đồng hồ xe'; };
+const hienHC = bat => { $('khungHC').hidden = !bat; $('khungBanDo').hidden = bat; $('hieuChuan').textContent = bat ? '🧪 Thoát bài test' : '🧪 Bài test đồng hồ xe'; };
 $('hieuChuan').addEventListener('click', () => hienHC($('khungHC').hidden));
 $('mucHC').addEventListener('click', async e => {
   const xeChi = Number(e.target.dataset.v);
@@ -263,18 +282,18 @@ $('mucHC').addEventListener('click', async e => {
   await sanSang;
   try {
     await kho.luuMoc({ t, chuyen: mayGhi.chuyen, loai: 'hieu_chuan', xeChi });
-    $('traHC').textContent = `✓ Đã ghi xe chỉ ${xeChi} lúc ${gio(t)} (${++soMocHC} mốc)` + (Date.now() - lucNhan < MAT_TIN_HIEU ? '' : ' – CHƯA có GPS, mốc này sẽ không dùng được');
+    $('traHC').textContent = `✓ Đã ghi xe chỉ ${xeChi} lúc ${gio(t)} (${++soMocHC} mốc)` + (Date.now() - lucNhan < MAT_TIN_HIEU ? '' : ' – CHƯA có GPS, mốc này sẽ bị loại');
   } catch { $('traHC').textContent = '✗ Không lưu được mốc'; }
 });
 $('xongHC').addEventListener('click', async () => {
   hienHC(false); await xaGhi();
-  luc = ' · ⚙ bảng hiệu chuẩn ở cuối trang (kéo xuống khi đã dừng xe)'; // không tự cuộn: đang chạy thì số tốc độ phải ở yên trên màn hình
+  luc = ' · 🧪 bảng bài test ở cuối trang (kéo xuống khi đã dừng xe)'; // không tự cuộn: đang chạy thì số tốc độ phải ở yên trên màn hình
   hienBangHC(mayGhi?.chuyen, false).catch(e => alert('Lỗi: ' + e.message));
 });
 $('xemHC').addEventListener('click', () => hienBangHC().catch(e => { $('bangHC').textContent = 'Không đọc được kho: ' + e.message; }));
 
-const datHeSo = async (h, chuyen) => { caiDat.heSo = h; ghiLuu('caiDat', JSON.stringify({ ...caiDat, bien: 0 })); ve(); await hienBangHC(chuyen); };
-const nutVe1 = (o, chuyen) => caiDat.heSo !== 1 && o.append(nut('Về mặc định ×1 (tốc độ thật)', () => datHeSo(1, chuyen)));
+const dong = (o, chu) => { const p = document.createElement('p'); p.textContent = chu; o.append(p); };
+const dau = x => (x >= 0 ? '+' : '−') + Math.abs(x);
 
 async function hienBangHC(chuyen, cuon = true) {
   await xaGhi();
@@ -282,27 +301,36 @@ async function hienBangHC(chuyen, cuon = true) {
   chuyen ??= Math.max(0, ...moc.map(m => m.chuyen));
   const o = $('bangHC');
   const cua = moc.filter(m => m.chuyen === chuyen);
-  if (!cua.length) { o.textContent = 'Chưa có mốc hiệu chuẩn nào.'; nutVe1(o, chuyen); return; }
+  if (!cua.length) { o.textContent = 'Chưa có mốc nào. Khi đang chạy bấm “Bài test”, giữ đều rồi chạm số xe chỉ.'; return; }
   const diem = hd.cacDiem(await kho.loCuaChuyen(chuyen));
-  const hang = bangHieuChuan(diem, cua), kl = ketLuan(hang, doTre(diem));
-  o.textContent = `Chuyến ${new Date(chuyen).toLocaleString('vi-VN')}: ${hang.length} mốc.`;
+  const hang = danhGiaTatCa(diem, cua);
+  await capNhatMoHinh();
+  const dangCho = hang.filter(r => Date.now() - r.t <= 11000).length;
+  o.textContent = `Chuyến ${new Date(chuyen).toLocaleString('vi-VN')}: ${hang.length} mốc, ${hang.filter(r => r.ok && Date.now() - r.t > 11000).length} đạt${dangCho ? `, ${dangCho} đang chờ` : ''}.`;
   const bang = document.createElement('table');
-  bang.innerHTML = '<tr><th>Xe chỉ</th><th>GPS thô</th><th>App hiện*</th><th>GPS/xe</th><th>Đều?</th></tr>';
+  bang.innerHTML = '<tr><th>Xe chỉ</th><th>GPS (đoạn đều nhất)</th><th>Lệch</th><th>Kết quả</th></tr>';
   for (const r of hang) {
     const tr = bang.insertRow();
-    for (const x of [r.xeChi, r.gps ?? '—', r.hien ?? '—', r.tiLe ?? '—', r.deu ? '✓' : (r.gps == null ? 'thiếu GPS' : 'không đều')]) tr.insertCell().textContent = x;
+    const cho = Date.now() - r.t <= 11000; // chưa đủ 10 s dữ liệu sau lúc chạm: chưa chấm, kẻo bảng nói khác dòng đề xuất
+    tr.className = cho ? '' : r.ok ? 'dat' : 'loai';
+    for (const x of [r.xeChi, r.gps ?? '—', r.lech == null ? '—' : dau(r.lech), cho ? 'đang chờ đủ dữ liệu (thêm ~10 s), mở lại bảng sau' : r.ok ? 'ĐẠT' : 'LOẠI: ' + r.lyDo]) tr.insertCell().textContent = x;
   }
   o.append(bang);
-  for (const c of kl.chu) { const p = document.createElement('p'); p.textContent = c; o.append(p); }
-  const hangNut = document.createElement('div');
-  hangNut.className = 'hang';
-  if (kl.heSo && kl.heSo !== caiDat.heSo) hangNut.append(nut(`Áp hệ số ×${kl.heSo} (số hiện khớp đồng hồ xe)`, () => datHeSo(kl.heSo, chuyen)));
-  nutVe1(hangNut, chuyen);
-  o.append(hangNut);
+  dong(o, moXe
+    ? `Đề xuất: đồng hồ xe ≈ ${moXe.loai === 'cong' ? `thật ${dau(moXe.b)} km/h` : `${moXe.a} × thật ${dau(moXe.b)}`} (${moXe.n} mốc đạt từ mọi chuyến, sai số mô hình ±${moXe.rmse} km/h). Dòng nhỏ “đồng hồ xe ≈” trên màn hình chính đã bật.`
+    : 'Chưa đủ để đề xuất: cần ít nhất 2 mốc ĐẠT (giữ đều trên 15 km/h rồi chạm đúng số xe chỉ).');
+  const tre = doTre(diem);
+  dong(o, tre
+    ? `Trễ khi đổi tốc độ: ${tre.giay} giây (số app so với GPS thô; lệch trung bình ${tre.lech} km/h trên ${tre.n} điểm đang tăng/giảm ga).`
+    : 'Chưa đo được độ trễ: cần đoạn tăng/giảm ga rõ (bước 2: tăng 20 → 50 rồi giảm).');
   const ghi = document.createElement('p');
   ghi.className = 'ghiChu';
-  ghi.textContent = '*Số app tính, chưa nhân hệ số. Hệ số chỉ đổi số lớn hiển thị; cảnh báo vượt giới hạn vẫn tính theo tốc độ thật (GPS).';
+  ghi.textContent = 'Số lớn luôn là tốc độ thật (GPS); cảnh báo vượt giới hạn cũng theo tốc độ thật.';
   o.append(ghi);
+  const hangNut = document.createElement('div');
+  hangNut.className = 'hang';
+  hangNut.append(nut('Quên các mốc cũ (đổi xe)', async () => { ghiLuu('hcTu', String(Date.now())); tinhMoXe(); await hienBangHC(chuyen, false); }));
+  o.append(hangNut);
   if (cuon) o.scrollIntoView({ block: 'nearest' });
 }
 
