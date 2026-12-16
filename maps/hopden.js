@@ -84,12 +84,13 @@ export function xuatCsv(diem, trong = [], moc = []) {
     xe.set(k, (xe.has(k) ? xe.get(k) + '|' : '') + m.xeChi);
     gioBam.set(k, [...(gioBam.get(k) ?? []), `hieu chuan xe chi ${m.xeChi} bam luc ${gioIso(m.t)}`]);
   }
-  // dẫn đường: điểm đến + độ dài tuyến ghi vào ghi_chu (tuyến đầy đủ nằm trong tệp GPX)
-  for (const m of moc.filter(m => m.loai === 'dan_duong').sort((a, b) => a.t - b.t)) {
+  // dẫn đường: điểm đến + độ dài tuyến ghi vào ghi_chu (tuyến đầy đủ nằm trong tệp GPX); chẩn đoán bản đồ cũng ở đây
+  for (const m of moc.filter(m => m.loai === 'dan_duong' || m.loai === 'chan_doan').sort((a, b) => a.t - b.t)) {
     const i = diem.findIndex(d => d[0] >= m.t), k = i >= 0 ? i : diem.length - 1;
     if (k < 0) continue;
     const bo = x => String(x ?? '').replace(/[,;"\r\n\s]+/g, ' ').trim();
-    gioBam.set(k, [...(gioBam.get(k) ?? []), `dan duong ${bo(m.su)} den ${m.den?.lat} ${m.den?.lon} (${bo(m.den?.ten)})${m.dai ? ` tuyen ${m.dai} m` : ''} luc ${gioIso(m.t)}`]);
+    const chu = m.loai === 'chan_doan' ? bo(m.chu) : `dan duong ${bo(m.su)} den ${m.den?.lat} ${m.den?.lon} (${bo(m.den?.ten)})${m.dai ? ` tuyen ${m.dai} m` : ''}`;
+    gioBam.set(k, [...(gioBam.get(k) ?? []), `${chu} luc ${gioIso(m.t)}`]);
   }
   const dong = diem.map((d, i) => {
     const truoc = trong.find(g => g.den === d[0]);

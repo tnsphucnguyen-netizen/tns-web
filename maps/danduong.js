@@ -1,6 +1,7 @@
 // Giao diện dẫn đường: chọn điểm → xem tuyến → dẫn từng bước. Lõi thuần ở diemden.js, tuyen.js, dan.js.
 import { docToaDo, taoTimKiem, taoDiemLuu, locDiemLuu, kmGiua, CACH_LAY_TOA_DO } from './diemden.js';
-import { taoTinhTuyen, canhBaoTuyen, kiemCamTheoDuLieu, dinhDangKc, dinhDangTg, muiTen, maHoaDuong, giaiMaDuong } from './tuyen.js';
+import { taoTinhTuyen, canhBaoTuyen, kiemCamTheoDuLieu, dinhDangKc, dinhDangTg, maHoaDuong, giaiMaDuong } from './tuyen.js';
+import { muiTen } from './muiten.js';
 import { taoDan, THAM_SO } from './dan.js';
 
 export function taoDanDuong(P) {
@@ -8,7 +9,7 @@ export function taoDanDuong(P) {
   const tim = P.tim ?? taoTimKiem(), tinhTuyen = P.tinhTuyen ?? taoTinhTuyen();
   const luu = taoDiemLuu({ doc: P.docLuu, ghi: P.ghiLuu });
   const synth = window.speechSynthesis;
-  let che = 'nghi', den = null, tuyen = null, dan = null, lan = 0, phien = 0, lanTim = 0, tinhLai = false, canhCao = false, daToi = false, loiGiu = '', tuBam = null, cu = null, canhTuyen = '', dangHoi = false, tatTieng = P.docLuu('danTiengTat') === '1', hetGio = null;
+  let hinhBuoc = null, che = 'nghi', den = null, tuyen = null, dan = null, lan = 0, phien = 0, lanTim = 0, tinhLai = false, canhCao = false, daToi = false, loiGiu = '', tuBam = null, cu = null, canhTuyen = '', dangHoi = false, tatTieng = P.docLuu('danTiengTat') === '1', hetGio = null;
 
   const hien = (id, bat) => { $(id).hidden = !bat; };
   const chu = (id, c) => { $(id).textContent = c; };
@@ -307,10 +308,11 @@ export function taoDanDuong(P) {
     const r = dan.capNhat(v);
     if (r.nhac.some(n => n.khoa === 'toi')) { daToi = true; quenTuyen(); ghi('toi'); }
     if (che === 'giu') return veGiu(r); // không đọc giọng, không tự tính lại
-    const m = muiTen(r.buoc);
-    chu('mui', m.ky + m.chu); $('mui').style.transform = `rotate(${m.goc}deg)`;
+    // chỉ là hình tĩnh của app + số lối ra; vẽ lại khi đổi bước
+    if (hinhBuoc !== r.buoc) { hinhBuoc = r.buoc; $('mui').innerHTML = muiTen(r.buoc); }
+    const loiRa = (r.buoc.loai === 26 || r.buoc.loai === 27) && r.buoc.vong ? `Lối ra thứ ${r.buoc.vong}` : '';
     chu('kc', r.toiNoi ? 'Đã tới nơi' : dinhDangKc(r.kc));
-    chu('tenDuong', r.toiNoi ? den.ten : (r.buoc.ten || r.buoc.chu));
+    chu('tenDuong', r.toiNoi ? den.ten : [loiRa, r.buoc.ten].filter(Boolean).join(' · ') || r.buoc.chu);
     if (!r.toiNoi) chu('cauDan', `${r.buoc.chu} · còn ${dinhDangKc(r.conLai)} · ${dinhDangTg(r.conTg)}`);
     for (const n of r.nhac) {
       noi(n.chu);

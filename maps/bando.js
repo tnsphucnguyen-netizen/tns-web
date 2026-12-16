@@ -6,7 +6,8 @@ const nap = the => new Promise((xong, loi) => { the.onload = xong; the.onerror =
 
 export function taoBanDo(khung, o) {
   let map = null, dangNap = false, viTri = null, huong = 0, lanThu = -Infinity;
-  let tuyen = null, den = null, theo = true, dan = false, bamGiu = null, baoTheo = () => {}, baoCham = () => {}; // tuyến [[lat,lon]…], điểm đến, bám xe, đang dẫn đường, bộ giữ-để-chọn
+  let tuyen = null, den = null, theo = true, dan = false, bamGiu = null, baoTheo = () => {}, baoCham = () => {};
+  let lucCam = 0, lucVe = 0, matGL = false; // để chẩn đoán "bản đồ đứng im" // tuyến [[lat,lon]…], điểm đến, bám xe, đang dẫn đường, bộ giữ-để-chọn
   const toi = matchMedia('(prefers-color-scheme: dark)');
   const kieu = () => `https://tiles.openfreemap.org/styles/${toi.matches ? 'fiord' : 'liberty'}`;
   toi.addEventListener('change', () => map?.setStyle(kieu()));
@@ -51,6 +52,8 @@ export function taoBanDo(khung, o) {
       // người dùng tự kéo / chụm → thôi bám xe (lệnh camera của app không có originalEvent)
       const buong = e => { if (e.originalEvent && theo) capNhat.theoDoi(false); };
       m.on('dragstart', buong); m.on('zoomstart', buong);
+      m.on('render', () => { lucVe = Date.now(); });
+      m.on('webglcontextlost', () => { matGL = true; }); m.on('webglcontextrestored', () => { matGL = false; });
       // đang chạm / đã thả tay: để biết khi nào người dùng "để yên"
       for (const ev of ['touchstart', 'mousedown']) m.on(ev, () => baoCham(true));
       for (const ev of ['touchend', 'touchcancel', 'mouseup', 'dragend', 'zoomend']) m.on(ev, e => { if (e.originalEvent) baoCham(false); });
@@ -75,6 +78,7 @@ export function taoBanDo(khung, o) {
 
   const rongPhu = () => dan ? { top: Math.round(o.clientHeight * 0.35), bottom: 0, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 };
   function bamXe() {
+    lucCam = Date.now();
     map.jumpTo({ center: viTri, bearing: huong, zoom: dan ? 17 : 16, pitch: dan ? 50 : 0, padding: rongPhu() });
   }
 
@@ -94,6 +98,7 @@ export function taoBanDo(khung, o) {
     veXe(); baoTheo();
   };
   capNhat.dangTheo = () => theo;
+  capNhat.trangThai = () => ({ co: !!map, theo, lucCam, lucVe, matGL, cao: khung.clientHeight });
   capNhat.nghe = f => { baoTheo = f; };
   capNhat.ngheCham = f => { baoCham = f; };
   // chế độ dẫn đường: nghiêng, zoom gần, xe nằm thấp trong khung

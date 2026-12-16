@@ -33,6 +33,19 @@ export function maHoaDuong(diem, dec = 6) {
   return s;
 }
 
+// hướng ra của vòng xuyến so với hướng đi vào (độ, 0 = thẳng, + = phải), lấy từ hình tuyến ~25 m trước khi vào và sau khi ra
+function huongVongXuyen(diem, buoc) {
+  const huong = (a, b) => Math.atan2((b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180), b[0] - a[0]) * 180 / Math.PI;
+  const cach = (i, buocDi) => { let j = i; while (diem[j + buocDi] && kcMet(diem[i], diem[j]) < 25) j += buocDi; return diem[j]; };
+  buoc.forEach((b, k) => {
+    const ra = buoc[k + 1];
+    if (b.loai !== 26 || ra?.loai !== 27) return;
+    const goc = huong(diem[ra.batDau], cach(ra.batDau, 1)) - huong(cach(b.batDau, -1), diem[b.batDau]);
+    b.goc = ra.goc = Math.round(((goc + 540) % 360) - 180);
+    ra.vong = b.vong; // đang ở trong vòng vẫn hiện số lối ra
+  });
+}
+
 // phản hồi Valhalla → tuyến dùng trong app
 export function docTuyen(j) {
   if (j?.error || !j?.trip?.legs?.length) {
@@ -47,6 +60,7 @@ export function docTuyen(j) {
     ten: m.street_names?.[0] ?? '', batDau: m.begin_shape_index, dai: Math.round(m.length * 1000), tg: m.time, vong: m.roundabout_exit_count ?? 0,
     caoToc: !!m.highway || (m.street_names ?? []).some(n => CAO_TOC.test(n)),
   }));
+  huongVongXuyen(diem, buoc);
   return { diem, buoc, dai: Math.round(s.length * 1000), tg: s.time, caoToc: buoc.some(b => b.caoToc) };
 }
 
@@ -102,13 +116,4 @@ export function cauChiDan(b, kc, muc) {
   if (dich) return muc === 'gan' ? 'Điểm đến ngay phía trước.' : `Sau ${Math.round(kc / 50) * 50} mét, điểm đến ở ${b.loai === 5 ? 'bên phải' : b.loai === 6 ? 'bên trái' : 'phía trước'}.`;
   if (muc === 'gan') return b.ngan;
   return `Sau ${Math.max(50, Math.round(kc / 50) * 50)} mét, ${hoaDau(b.noi.replace(/\.$/, ''))}.`;
-}
-
-// Mũi tên: loại thao tác Valhalla → {ky, goc} (ký tự ⬆ xoay goc độ); vòng xuyến/đích dùng biểu tượng riêng
-const GOC = { 8: 0, 22: 0, 17: 0, 25: 0, 9: 45, 18: 45, 20: 45, 23: 45, 10: 90, 11: 135, 12: 180, 13: 180, 14: -135, 15: -90, 16: -45, 19: -45, 21: -45, 24: -45 };
-export function muiTen(b) {
-  if (b.loai === 26 || b.loai === 27) return { ky: '⟳', goc: 0, chu: b.vong ? String(b.vong) : '' };
-  if (b.loai === 4 || b.loai === 5 || b.loai === 6) return { ky: '🏁', goc: 0, chu: '' };
-  if (b.loai === 13) return { ky: '⬆', goc: -180, chu: '' };
-  return { ky: '⬆', goc: GOC[b.loai] ?? 0, chu: '' };
 }

@@ -7,6 +7,7 @@ import { danhGiaTatCa, moHinhXe, xeChiTu, doTre } from './hieuchuan.js';
 import { guiHangDoi, taoGui, tenTep, URL_HOP_LE, moLinkRutGon } from './guive.js';
 import { taoBoKhop, taoBoNapO, THAM_SO as KHOP } from './khop.js';
 import { taoDanDuong } from './danduong.js';
+import { trangThai, taoChanDoan } from './chandoan.js';
 
 const $ = id => document.getElementById(id);
 const tinhToc = taoBoTocDo();
@@ -59,9 +60,20 @@ const dd = taoDanDuong({
   moLink: url => moLinkRutGon(url, gui.url, gui.ma),
   viTri: () => viTriCuoi && Date.now() - viTriCuoi.t < 30000 ? viTriCuoi : null,
   tags: theTaiDiem, gioiHanTai: the => gioiHan(the, caiDat.loaiXe, null),
-  // ghi vào hộp đen của chuyến (kho moc): điểm đến + tuyến; lỗi lưu không được làm hỏng dẫn đường
-  ghiMoc: async rec => { if (!sanSang) return; try { await sanSang; const t = Math.max(Date.now(), lucMocCuoi + 1); lucMocCuoi = t; await kho.luuMoc({ t, chuyen: mayGhi.chuyen, ...rec }); } catch (e) { console.error(e); } },
+  ghiMoc,
 });
+// ghi vào hộp đen của chuyến (kho moc): dẫn đường, chẩn đoán; lỗi lưu không được làm hỏng việc đang làm
+async function ghiMoc(rec) {
+  if (!sanSang) return;
+  const luc = Math.max(Date.now(), lucMocCuoi + 1);
+  lucMocCuoi = luc;
+  try { await sanSang; await kho.luuMoc({ t: luc, chuyen: mayGhi.chuyen, ...rec }); } catch (e) { console.error(e); }
+}
+let lucGps = 0; // lần cuối nhận vị trí (kể cả vị trí kém)
+const chanDoan = taoChanDoan(
+  () => trangThai({ bayGio: Date.now(), che: dd.che(), an: document.visibilityState === 'hidden', lucGps, lucTot: lucNhan, bd: banDo.trangThai() }),
+  chu => ghiMoc({ loai: 'chan_doan', chu }),
+);
 
 function docLuu(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function ghiLuu(k, v) { try { localStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } }
@@ -108,6 +120,7 @@ async function xinGiuSang() {
 
 function nhanViTri(pos) {
   loiGps = '';
+  lucGps = Date.now();
   const r = tinhToc(pos);
   saiSo = pos.coords.accuracy;
   // vị trí kém không được làm mới đồng hồ, để số cũ tự hết hạn
@@ -149,6 +162,7 @@ $('batDau').addEventListener('click', () => {
     { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
   setInterval(ve, 500);
   setInterval(xaGhi, 5000);
+  setInterval(chanDoan, 2000);
   $('danhDau').hidden = false;
   $('hieuChuan').hidden = false;
   $('danDuong').hidden = false;
@@ -211,7 +225,7 @@ async function lietKe() {
     ten.textContent = `${new Date(diem[0]?.[0] ?? chuyen).toLocaleString('vi-VN')}${diem.length ? ' → ' + gio(diem.at(-1)[0]) : ''} · ${diem.length} điểm · ${cua.length} sự cố${nHC ? ` · ${nHC} mốc hiệu chuẩn` : ''}${guiXong ? ' · ✓ đã gửi' : da ? ' · ⏳ chờ gửi thêm điểm mới' : gui.bat ? ' · ⏳ chưa gửi' : ''}`;
     const hang = document.createElement('div');
     hang.className = 'hang';
-    for (const m of cua) hang.append(nut(`Xuất sự cố ${gio(m.t)}`, () => chuanBiXuat(chuyen, [m.t], m.t, loaiChuyen.filter(x => x.loai === 'dan_duong' && Math.abs(x.t - m.t) <= hd.CUA_SO_SU_CO))));
+    for (const m of cua) hang.append(nut(`Xuất sự cố ${gio(m.t)}`, () => chuanBiXuat(chuyen, [m.t], m.t, loaiChuyen.filter(x => x.loai !== 'hieu_chuan' && Math.abs(x.t - m.t) <= hd.CUA_SO_SU_CO))));
     hang.append(nut('Xuất cả chuyến', () => chuanBiXuat(chuyen, cua.map(m => m.t), undefined, loaiChuyen)));
     hang.append(nut('Xóa', async () => {
       if (mayGhi?.chuyen === chuyen) return alert('Chuyến đang ghi, không xóa được.');
@@ -275,6 +289,7 @@ $('nutBien').addEventListener('click', e => {
 document.addEventListener('pointerdown', () => amThanh?.resume());
 document.addEventListener('visibilitychange', () => {
   if (!dangChay) return;
+  chanDoan(); // ẩn / hiện tab ghi ngay, iPhone treo app thì bộ hẹn giờ không chạy
   if (document.visibilityState === 'visible') { xinGiuSang(); amThanh?.resume(); } else xaGhi();
 });
 window.addEventListener('pagehide', xaGhi);

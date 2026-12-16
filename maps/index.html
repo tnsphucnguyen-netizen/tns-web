@@ -74,7 +74,8 @@
   #cumBanDo button[hidden] { display: none; }
   #huongRe { display: none; width: 100%; background: #0a3d91; border-radius: 12px; padding: 6px 10px; text-align: left; align-items: center; gap: 10px; flex-wrap: wrap; }
   body.dan #huongRe { display: flex; }
-  #mui { font-size: min(16vw, 9vh); line-height: 1; min-width: 1.1em; text-align: center; flex: none; }
+  #mui { width: min(19vw, 10vh); height: min(19vw, 10vh); flex: none; color: #fff; }
+  #mui svg { width: 100%; height: 100%; display: block; }
   .chuRe { flex: 1; min-width: 0; }
   #kc { font-size: min(11vw, 6vh); font-weight: 800; line-height: 1.05; }
   #tenDuong { font-size: min(5.5vw, 3.2vh); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -155,14 +156,14 @@
     body.chay #khungBanDo, body.chay #khungHC { align-self: stretch; }
     /* chữ dài không được nới cột, kẻo bản đồ bị bóp */
     body.chay .nut, body.chay #thanhDan, body.chay #huongRe { width: 0; min-width: 100%; }
-    #kc { font-size: min(7vw, 12vh); } #mui { font-size: min(10vw, 20vh); } #tenDuong { font-size: min(3.4vw, 6.5vh); }
+    #kc { font-size: min(7vw, 12vh); } #mui { width: min(11vw, 21vh); height: min(11vw, 21vh); } #tenDuong { font-size: min(3.4vw, 6.5vh); }
   }
 </style>
 </head>
 <body>
 <main>
   <div id="huongRe" hidden>
-    <div id="mui" aria-hidden="true">⬆</div>
+    <div id="mui" aria-hidden="true"></div>
     <div class="chuRe"><div id="kc">--</div><div id="tenDuong"></div></div>
     <button id="tiengDan" aria-label="Tắt tiếng chỉ đường">🔊</button>
     <p id="cauDan"></p><p id="canhDan" hidden></p>
