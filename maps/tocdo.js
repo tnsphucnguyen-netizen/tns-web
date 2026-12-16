@@ -10,7 +10,21 @@ export const THAM_SO = {
   dtMuot: 4,        // s – gián đoạn lâu hơn thì bỏ số đang làm mượt
   heSoMuot: 0.35,   // hệ số làm mượt khi đi đều (1 = không làm mượt); đo trên chuyến thật 15/12: số nhảy 0,50 → 0,35 km/h
   nhanTren: 4,      // km/h – số mới lệch số đang hiện từ mức này trở lên thì bám hẳn (không làm mượt)
+  giaToc: 6,        // m/s² – đổi tốc độ nhanh hơn thế là ngoài khả năng xe máy (chuyến thật 15/12: −2,0 … 2,4)
+  nhayToi: 15,      // km/h trong ≤ 1,5 s mà quãng đường đi được vẫn khớp số cũ → cũng là đột biến
+  giuToiDa: 2,      // s – giữ số cũ tối đa bấy lâu nếu các điểm sau không xác nhận
+  vuotToiThieu: 2,  // s – vượt giới hạn liên tục bấy lâu mới báo
 };
+
+// vượt giới hạn phải liên tục ≥ vuotToiThieu giây mới báo (một điểm lạc không làm bíp)
+export function taoCanhBaoVuot(ts = THAM_SO) {
+  let tu = null;
+  return (vuot, bayGio) => {
+    if (!vuot) { tu = null; return false; }
+    tu ??= bayGio;
+    return bayGio - tu >= ts.vuotToiThieu * 1000;
+  };
+}
 
 export function khoangCach(lat1, lon1, lat2, lon2) {
   const rad = Math.PI / 180;
@@ -21,6 +35,15 @@ export function khoangCach(lat1, lon1, lat2, lon2) {
 
 export function taoBoTocDo(ts = THAM_SO) {
   let dem = [], muot = null; // dem: các điểm dùng được trong vài giây gần nhất
+  let tin = null, ngo = null; // tin: điểm tốc độ đã nhận gần nhất; ngo: điểm vô lý đang chờ xác nhận
+  // đổi từ điểm a sang tốc độ v tại (t, c) có ngoài khả năng xe máy không
+  function voLy(a, v, t, c) {
+    const dt = Math.max(1, (t - a.t) / 1000), lech = Math.abs(v - a.v);
+    if (lech / 3.6 / dt > ts.giaToc) return true;
+    if (lech <= ts.nhayToi || dt > 1.5 || a.v < ts.nguongDung) return false;
+    const theoViTri = khoangCach(a.lat, a.lon, c.latitude, c.longitude) / dt * 3.6;
+    return Math.abs(theoViTri - a.v) < Math.abs(theoViTri - v);
+  }
   // nhan({timestamp, coords}) → {kmh, gps, tinh, boQua}; kmh null = chưa biết
   return function nhan({ timestamp: t, coords: c }) {
     const bo = lyDo => ({ kmh: muot, gps: null, tinh: null, boQua: lyDo });
@@ -42,11 +65,24 @@ export function taoBoTocDo(ts = THAM_SO) {
     }
     if (!dem.length || (t - dem.at(-1).t) / 1000 >= ts.dtToiThieu) dem.push({ t, lat: c.latitude, lon: c.longitude });
 
-    const v = gps ?? tinh;
+    let v = gps ?? tinh, nhanLai = false;
     if (v !== null) {
+      // về 0 thì nhận ngay (không bao giờ gây báo nhầm); còn lại: điểm vô lý phải được điểm sau xác nhận
+      // số tự tính từ vị trí không đáng tin bằng GPS: không lấy nó làm chuẩn để bác số GPS
+      if (v >= ts.nguongDung && tin && !(tin.uocTinh && gps !== null) && t - tin.t <= ts.dtMuot * 1000 && voLy(tin, v, t, c)) {
+        const xacNhan = ngo && !voLy(ngo, v, t, c), quaHan = ngo && t - ngo.tu >= ts.giuToiDa * 1000;
+        if (!xacNhan && !quaHan) {
+          ngo = { v, t, lat: c.latitude, lon: c.longitude, tu: ngo?.tu ?? t };
+          // không đặt boQua: vị trí vẫn dùng cho bản đồ và hộp đen, chỉ số tốc độ giữ nguyên
+          return { kmh: muot, gps, tinh, boQua: null, dotBien: true };
+        }
+        nhanLai = true; // đã xác nhận: nhận hẳn, không trộn với số cũ
+      }
+      ngo = null;
+      tin = { v, t, lat: c.latitude, lon: c.longitude, uocTinh: gps === null };
       // về 0 ngay khi dừng; khi vừa lăn bánh không kéo số cũ 0 vào trung bình
       if (v < ts.nguongDung) muot = 0;
-      else if (!muot) muot = v;
+      else if (!muot || nhanLai) muot = v;
       else {
         // đi đều thì làm mượt cho êm; lệch càng lớn (đang tăng/giảm ga) càng bám nhanh để không trễ
         const a = ts.heSoMuot + (1 - ts.heSoMuot) * Math.min(1, Math.abs(v - muot) / ts.nhanTren);

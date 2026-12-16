@@ -1,4 +1,4 @@
-import { taoBoTocDo } from './tocdo.js';
+import { taoBoTocDo, taoCanhBaoVuot } from './tocdo.js';
 import { gioiHan } from './luat.js';
 import * as hd from './hopden.js';
 import * as kho from './kho.js';
@@ -10,7 +10,7 @@ import { taoDanDuong } from './danduong.js';
 import { trangThai, taoChanDoan } from './chandoan.js';
 
 const $ = id => document.getElementById(id);
-const tinhToc = taoBoTocDo();
+const tinhToc = taoBoTocDo(), canhBaoVuot = taoCanhBaoVuot();
 const MAT_TIN_HIEU = 4000; // ms không có vị trí mới → không hiện số cũ
 let kmh = null, lucNhan = 0, saiSo = null, loiGps = '', dangChay = false, amThanh = null, giuSang = null, tiengBip = 0;
 const caiDat = { bien: 0, loaiXe: 'moto', khuVuc: 'trong', loaiDuong: 'B' };
@@ -100,7 +100,7 @@ function ve() {
   const ten = duong && (duong.the.name ?? duong.the.ref);
   $('nguon').textContent = (gh.cam ? gh.lyDo : caiDat.bien ? 'theo biển bạn chọn' : gh.nguon === 'bien' ? 'theo biển trên bản đồ' : 'ước tính theo luật') + (ten ? ` · ${ten}` : '');
   // cấm thì chỉ báo chữ, không bíp: đường gom sát cao tốc chưa có trong dữ liệu dễ khớp nhầm
-  const vuot = thuc !== null && !gh.cam && thuc > gh.kmh;
+  const vuot = canhBaoVuot(thuc !== null && !gh.cam && thuc > gh.kmh, Date.now()); // chỉ báo khi vượt liên tục ≥ 2 s
   document.body.classList.toggle('vuot', vuot);
   if (vuot && Date.now() - tiengBip >= 1900) { tiengBip = Date.now(); bip(); }
   for (const b of $('nutBien').children) b.classList.toggle('chon', Number(b.dataset.v) === caiDat.bien);
