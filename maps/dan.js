@@ -44,6 +44,8 @@ export function taoDan(tuyen, ts = THAM_SO, tiep = {}) {
   return {
     tong,
     datTinhLai(t) { lanTinhLai = t; },
+    // dẫn tiếp sau khi tạm dừng: giữ tiến độ, đọc lại câu của chỗ rẽ đang tới
+    tiepTuc() { da.clear(); da.add('bd'); lanTinhLai = -Infinity; },
     laySo: () => ({ lanTinhLai }),
     capNhat({ lat, lon, saiSo = 0, t = Date.now() }) {
       const [x, y] = phang(lat, lon);

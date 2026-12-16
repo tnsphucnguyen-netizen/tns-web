@@ -6,7 +6,7 @@ const nap = the => new Promise((xong, loi) => { the.onload = xong; the.onerror =
 
 export function taoBanDo(khung, o) {
   let map = null, dangNap = false, viTri = null, huong = 0, lanThu = -Infinity;
-  let tuyen = null, den = null, theo = true, dan = false, bamGiu = null; // tuyến [[lat,lon]…], điểm đến, bám xe, đang dẫn đường, bộ giữ-để-chọn
+  let tuyen = null, den = null, theo = true, dan = false, bamGiu = null, baoTheo = () => {}; // tuyến [[lat,lon]…], điểm đến, bám xe, đang dẫn đường, bộ giữ-để-chọn
   const toi = matchMedia('(prefers-color-scheme: dark)');
   const kieu = () => `https://tiles.openfreemap.org/styles/${toi.matches ? 'fiord' : 'liberty'}`;
   toi.addEventListener('change', () => map?.setStyle(kieu()));
@@ -20,12 +20,17 @@ export function taoBanDo(khung, o) {
 
   const duLieuTuyen = () => ({ type: 'FeatureCollection', features: tuyen ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: tuyen.map(([a, b]) => [b, a]) } }] : [] });
   const duLieuDen = () => ({ type: 'FeatureCollection', features: den ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [den.lon, den.lat] } }] : [] });
+  // đang bám xe thì xe là mũi tên giữa khung; xem tự do thì vẽ chấm đúng chỗ xe trên bản đồ
+  const duLieuXe = () => ({ type: 'FeatureCollection', features: !theo && viTri ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: viTri } }] : [] });
+  const veXe = () => map?.getSource('xe')?.setData(duLieuXe());
   // lớp tuyến + điểm đến: dựng lại sau mỗi lần đổi kiểu nền (sáng/tối)
   function themLop(m) {
     if (m.getSource('tuyen')) return;
     m.addSource('tuyen', { type: 'geojson', data: duLieuTuyen() });
     m.addLayer({ id: 'tuyen-vien', type: 'line', source: 'tuyen', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 12 } });
     m.addLayer({ id: 'tuyen-day', type: 'line', source: 'tuyen', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0a84ff', 'line-width': 7 } });
+    m.addSource('xe', { type: 'geojson', data: duLieuXe() });
+    m.addLayer({ id: 'xe-cham', type: 'circle', source: 'xe', paint: { 'circle-radius': 9, 'circle-color': '#0a84ff', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
     m.addSource('den', { type: 'geojson', data: duLieuDen() });
     m.addLayer({ id: 'den-cham', type: 'circle', source: 'den', paint: { 'circle-radius': 11, 'circle-color': '#d60000', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
   }
@@ -41,7 +46,11 @@ export function taoBanDo(khung, o) {
       await Promise.all(viec);
       // interactive để chọn điểm được; ngoài lúc chọn, CSS chặn chạm vào bản đồ (#khungBanDo.chon)
       const m = map = new window.maplibregl.Map({ container: o, style: kieu(), center: viTri, zoom: dan ? 17 : 16, bearing: huong, pitch: dan ? 50 : 0,
-        interactive: true, attributionControl: { compact: false } });
+        interactive: true, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: false } });
+      m.touchZoomRotate.disableRotation();
+      // người dùng tự kéo / chụm → thôi bám xe (lệnh camera của app không có originalEvent)
+      const buong = e => { if (e.originalEvent && theo) capNhat.theoDoi(false); };
+      m.on('dragstart', buong); m.on('zoomstart', buong);
       let coKieu = false, coO = false;
       m.on('style.load', () => {
         coKieu = true;
@@ -70,12 +79,19 @@ export function taoBanDo(khung, o) {
     viTri = [lon, lat];
     // đứng yên thì hướng GPS nhảy lung tung → giữ hướng cũ
     if (Number.isFinite(h) && h >= 0 && kmh >= 8) huong = h;
-    if (map) { if (theo) bamXe(); }
+    if (map) { if (theo) bamXe(); else veXe(); }
     else if (!dangNap && Date.now() - lanThu > 15000) { lanThu = Date.now(); khoiTao(); }
   }
   // vẽ tuyến (null = xóa) và điểm đến {lat, lon}
   capNhat.veTuyen = (diem, d = null) => { tuyen = diem; den = d; capNhatLop(); };
-  capNhat.theoDoi = bat => { theo = bat; if (bat && map && viTri) bamXe(); };
+  capNhat.theoDoi = bat => {
+    theo = bat;
+    khung.classList.toggle('tu-do', !bat);
+    if (bat && map && viTri) bamXe();
+    veXe(); baoTheo();
+  };
+  capNhat.dangTheo = () => theo;
+  capNhat.nghe = f => { baoTheo = f; };
   // chế độ dẫn đường: nghiêng, zoom gần, xe nằm thấp trong khung
   capNhat.cheDoDan = bat => { dan = bat; if (map && theo && viTri) bamXe(); };
   capNhat.xemTuyen = () => {

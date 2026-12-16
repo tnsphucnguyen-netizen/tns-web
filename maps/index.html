@@ -68,7 +68,10 @@
   #khungBanDo .tam[hidden] { display: none; }
   #khungBanDo .mui { pointer-events: none; }
   #khungBanDo:not(.chon) .maplibregl-ctrl, #khungBanDo:not(.chon) .maplibregl-ctrl a { pointer-events: none; } /* không để chạm nhầm link ghi công mở trang khác giữa chuyến */
-  #banDo { pointer-events: none; } #khungBanDo.chon #banDo { pointer-events: auto; }
+  #khungBanDo.co-ban-do.tu-do .mui { display: none; }
+  #cumBanDo { position: absolute; right: 8px; bottom: 28px; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  #cumBanDo button { font-size: 16px; padding: 10px 12px; background: rgba(0,0,0,.8); }
+  #cumBanDo button[hidden] { display: none; }
   #huongRe { display: none; width: 100%; background: #0a3d91; border-radius: 12px; padding: 6px 10px; text-align: left; align-items: center; gap: 10px; flex-wrap: wrap; }
   body.dan #huongRe { display: flex; }
   #mui { font-size: min(16vw, 9vh); line-height: 1; min-width: 1.1em; text-align: center; flex: none; }
@@ -155,10 +158,11 @@
     <p id="traHC" role="status">Chưa ghi mốc nào.</p>
     <button id="xongHC">Xong – xem bảng</button>
   </div>
-  <div id="khungBanDo" hidden><div id="banDo"></div><span class="mui" aria-hidden="true"></span><span class="tam" id="tamBan" hidden aria-hidden="true"></span><p class="cho">Bản đồ hiện khi có vị trí GPS</p></div>
+  <div id="khungBanDo" hidden><div id="banDo"></div><span class="mui" aria-hidden="true"></span><span class="tam" id="tamBan" hidden aria-hidden="true"></span><p class="cho">Bản đồ hiện khi có vị trí GPS</p>
+    <div id="cumBanDo"><button id="xemCa" hidden>⤢ Xem cả tuyến</button><button id="veViTri" hidden>◎ Về vị trí</button></div></div>
   <div id="thanhDan" hidden>
     <p id="tomTat" role="status"></p><p id="canhBao" hidden></p>
-    <div class="hang"><button id="dBatDau" hidden>▶ Bắt đầu đi</button><button id="dChon" hidden>✔ Chọn điểm giữa</button><button id="dLuu" hidden>☆ Lưu điểm</button><button id="dHuy">Hủy</button></div>
+    <div class="hang"><button id="dBatDau" hidden>▶ Bắt đầu đi</button><button id="dTinhLai" hidden>↻ Tính lại</button><button id="dChon" hidden>✔ Chọn điểm giữa</button><button id="dLuu" hidden>☆ Lưu điểm</button><button id="dHuy">Hủy</button></div>
   </div>
   <div class="nut">
     <button id="batDau">▶ Bắt đầu chạy</button>
