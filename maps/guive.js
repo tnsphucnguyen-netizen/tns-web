@@ -16,6 +16,19 @@ export function taoGui(url, ma, lay = fetch) {
   };
 }
 
+// Nhờ Apps Script của tác giả mở link rút gọn Google Maps (trình duyệt bị chặn khác miền). Trả địa chỉ đầy đủ.
+export async function moLinkRutGon(url, urlGui, ma, lay = fetch) {
+  if (!URL_HOP_LE.test(urlGui) || !ma) throw new Error('Muốn đọc link rút gọn cần nhập địa chỉ và mã ở mục “Gửi hộp đen về máy tính” (cuối trang). Hoặc mở link trong Safari rồi chép địa chỉ dài.');
+  const r = await lay(urlGui, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ma, hanh: 'mo_link', url }), signal: AbortSignal.timeout(20000) });
+  let j;
+  try { j = await r.json(); } catch { throw new Error('Máy chủ Apps Script không trả lời đúng.'); }
+  if (j.ok && typeof j.url === 'string') return j.url;
+  if (j.loi === 'sai ma') throw new Error('Sai mã gửi.');
+  // bản Apps Script cũ chưa biết lệnh mo_link nên chê "tên tệp"
+  if (j.loi === 'ten tep khong hop le' || j.loi === 'lenh la') throw new Error('Apps Script chưa được triển khai bản mới (xem hướng dẫn gửi hộp đen).');
+  throw new Error('Không mở được link này.');
+}
+
 /**
  * @param dsChuyen [{chuyen, soDiem, soMoc}] hiện có trong kho
  * @param daGui chuyen → {soDiem, soMoc} | undefined;  ghiDaGui(chuyen, {soDiem, soMoc})

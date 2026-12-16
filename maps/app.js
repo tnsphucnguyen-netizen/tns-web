@@ -4,7 +4,7 @@ import * as hd from './hopden.js';
 import * as kho from './kho.js';
 import { taoBanDo } from './bando.js';
 import { danhGiaTatCa, moHinhXe, xeChiTu, doTre } from './hieuchuan.js';
-import { guiHangDoi, taoGui, tenTep, URL_HOP_LE } from './guive.js';
+import { guiHangDoi, taoGui, tenTep, URL_HOP_LE, moLinkRutGon } from './guive.js';
 import { taoBoKhop, taoBoNapO, THAM_SO as KHOP } from './khop.js';
 import { taoDanDuong } from './danduong.js';
 
@@ -56,10 +56,11 @@ async function theTaiDiem(lat, lon) {
 }
 const dd = taoDanDuong({
   $, banDo, ve, docLuu, ghiLuu,
+  moLink: url => moLinkRutGon(url, gui.url, gui.ma),
   viTri: () => viTriCuoi && Date.now() - viTriCuoi.t < 30000 ? viTriCuoi : null,
   tags: theTaiDiem, gioiHanTai: the => gioiHan(the, caiDat.loaiXe, null),
   // ghi vào hộp đen của chuyến (kho moc): điểm đến + tuyến; lỗi lưu không được làm hỏng dẫn đường
-  ghiMoc: async rec => { try { await sanSang; const t = Math.max(Date.now(), lucMocCuoi + 1); lucMocCuoi = t; await kho.luuMoc({ t, chuyen: mayGhi.chuyen, ...rec }); } catch (e) { console.error(e); } },
+  ghiMoc: async rec => { if (!sanSang) return; try { await sanSang; const t = Math.max(Date.now(), lucMocCuoi + 1); lucMocCuoi = t; await kho.luuMoc({ t, chuyen: mayGhi.chuyen, ...rec }); } catch (e) { console.error(e); } },
 });
 
 function docLuu(k) { try { return localStorage.getItem(k); } catch { return null; } }

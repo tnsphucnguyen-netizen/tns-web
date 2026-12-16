@@ -88,9 +88,17 @@
   #canhBao { color: #ffd24a; font-weight: 700; }
   body.dan #tomTat, body.dan #canhBao { display: none; }
   body.dan #thanhDan { padding: 4px; background: none; } body.dan #thanhDan .hang { gap: 0; }
+  .nutPhu { display: inline-block; font-size: 16px; padding: 9px 14px; border-radius: 10px; border: 1px solid #555; background: #1c1c1c; color: #fff; text-decoration: none; }
+  .nutPhu[hidden] { display: none; }
+  #thanhDan #nhacGoogle { margin: 4px 0 0; font-size: 12px; }
   #thanhDan button { padding: 10px 14px; font-size: 18px; }
+  #thanhDan button, #thanhDan .nutPhu { min-height: 44px; min-width: 56px; } /* đeo găng vẫn bấm được */
+  #thanhDan .hang:has(#moGoogle:not([hidden])) > * { font-size: 15px; padding: 8px 10px; }
+  #thanhDan .hang:has(#moGoogle:not([hidden])) > [hidden] { display: none; }
   #dBatDau { background: #0a7a2f; border: 0; font-weight: 700; }
   #dChon { background: #0a84ff; border: 0; font-weight: 700; }
+  #panelDich #timGoogle { display: block; text-align: center; }
+  #panelDich #timGoogle[hidden] { display: none; }
   #panelDich { position: fixed; inset: 0; z-index: 20; background: #000; overflow-y: auto; padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); }
   #panelDich[hidden] { display: none; }
   #panelDich .dauKhung { display: flex; justify-content: space-between; align-items: center; }
@@ -131,10 +139,19 @@
     body.dan #bien { width: min(14vw, 28vh); font-size: min(6.5vw, 13vh); }
     body.dan #cauDan { display: none; }
     body.dan #danhDau { padding: 8px; font-size: 18px; }
-    body.dan #hieuChuan { font-size: 13px; padding: 4px 12px; margin-top: 0; }
+    body.dan #hieuChuan { font-size: 14px; padding: 8px 12px; margin-top: 0; }
     body.dan #trangThai { font-size: 12px; }
-    body.dan #thanhDan button { padding: 6px 14px; font-size: 16px; }
+    body.dan #thanhDan button { padding: 8px 14px; font-size: 16px; }
     body.chay #nguon { max-width: 22vw; max-height: 2.4em; }
+    /* màn xem tuyến (ngang): thanh tuyến cao, thu số và nút lại để không đè nhau */
+    body.chay:has(#moGoogle:not([hidden])) main { grid-template-columns: minmax(0, 1fr) auto minmax(0, 52vw); }
+    body.chay:has(#moGoogle:not([hidden])) #toc { font-size: min(13vw, 26vh); }
+    body.chay:has(#moGoogle:not([hidden])) #bien { width: min(11vw, 24vh); font-size: min(5vw, 11vh); }
+    body.chay:has(#moGoogle:not([hidden])) .dv, body.chay:has(#moGoogle:not([hidden])) .nut .hang { display: none; }
+    body.chay:has(#moGoogle:not([hidden])) #trangThai, body.chay:has(#moGoogle:not([hidden])) #nguon { font-size: 11px; }
+    body.chay:has(#moGoogle:not([hidden])) #thanhDan p { font-size: 14px; margin-bottom: 4px; }
+    body.chay:has(#moGoogle:not([hidden])) #thanhDan #nhacGoogle { font-size: 11px; margin-bottom: 0; }
+    body.chay:has(#moGoogle:not([hidden])) #danhDau { padding: 6px; font-size: 17px; }
     body.chay #khungBanDo, body.chay #khungHC { align-self: stretch; }
     /* chữ dài không được nới cột, kẻo bản đồ bị bóp */
     body.chay .nut, body.chay #thanhDan, body.chay #huongRe { width: 0; min-width: 100%; }
@@ -159,10 +176,11 @@
     <button id="xongHC">Xong – xem bảng</button>
   </div>
   <div id="khungBanDo" hidden><div id="banDo"></div><span class="mui" aria-hidden="true"></span><span class="tam" id="tamBan" hidden aria-hidden="true"></span><p class="cho">Bản đồ hiện khi có vị trí GPS</p>
-    <div id="cumBanDo"><button id="xemCa" hidden>⤢ Xem cả tuyến</button><button id="veViTri" hidden>◎ Về vị trí</button></div></div>
+    <div id="cumBanDo"><button id="xemCa" hidden>⤢ Xem toàn tuyến</button><button id="veViTri" hidden>⦿ Về vị trí của tôi</button></div></div>
   <div id="thanhDan" hidden>
     <p id="tomTat" role="status"></p><p id="canhBao" hidden></p>
-    <div class="hang"><button id="dBatDau" hidden>▶ Bắt đầu đi</button><button id="dTinhLai" hidden>↻ Tính lại</button><button id="dChon" hidden>✔ Chọn điểm giữa</button><button id="dLuu" hidden>☆ Lưu điểm</button><button id="dHuy">Hủy</button></div>
+    <div class="hang"><button id="dBatDau" hidden>▶ Bắt đầu đi</button><button id="dTinhLai" hidden>↻ Tính lại</button><button id="dChon" hidden>✔ Chọn điểm giữa</button><button id="dLuu" hidden>☆ Lưu vào Điểm của tôi</button><button id="dHuy">Hủy</button><a id="moGoogle" class="nutPhu" target="_blank" rel="noopener" hidden>Mở bằng Google Maps</a></div>
+    <p id="nhacGoogle" class="ghiChu" hidden>Khi mở Google Maps, TNS MAPS tạm ngừng đo tốc độ và hộp đen</p>
   </div>
   <div class="nut">
     <button id="batDau">▶ Bắt đầu chạy</button>
@@ -177,9 +195,11 @@
   <input id="oTim" type="search" placeholder="Tìm địa điểm, dán link Google Maps hoặc tọa độ" aria-label="Tìm điểm đến" autocomplete="off" autocapitalize="off" enterkeyhint="search">
   <p id="loiTim" class="ghiChu" role="status"></p>
   <div id="ketQuaTim"></div>
-  <div id="khungDiemLuu" hidden><p class="ghiChu">Điểm hay đi</p><div id="diemLuu" class="hang"></div></div>
+  <a id="timGoogle" class="nutPhu" target="_blank" rel="noopener" hidden>Tìm trên Google Maps</a>
+  <p id="nhacTim" class="ghiChu" hidden>Tìm xong bấm Chia sẻ → Sao chép liên kết → quay lại dán vào đây. Nếu link không có tọa độ: giữ tay đúng chỗ đó để thả ghim, chạm dãy số tọa độ để chép rồi dán.</p>
+  <div id="khungDiemLuu" hidden><p class="ghiChu">Điểm của tôi</p><div id="diemLuu" class="hang"></div></div>
   <div class="hang"><button id="chonBanDo">📍 Chọn trên bản đồ</button></div>
-  <p class="ghiChu">Chỉ chữ bạn gõ (kèm vị trí hiện tại để ưu tiên chỗ gần) gửi tới Photon (komoot); điểm đi và điểm đến gửi tới máy tính tuyến Valhalla của FOSSGIS. Không có gì khác rời máy. Dịch vụ miễn phí, có thể chậm hoặc ngừng. Dữ liệu © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap">Sửa bản đồ</a>.</p>
+  <p class="ghiChu">Chỉ chữ bạn gõ (kèm vị trí hiện tại để ưu tiên chỗ gần) gửi tới Photon (komoot); điểm đi và điểm đến gửi tới máy tính tuyến Valhalla của FOSSGIS; link rút gọn Google Maps gửi tới Apps Script của chính bạn để mở. “Điểm của tôi” chỉ nằm trên máy này. Dịch vụ miễn phí, có thể chậm hoặc ngừng. Dữ liệu © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap">Sửa bản đồ</a>.</p>
 </div>
 
 <section>

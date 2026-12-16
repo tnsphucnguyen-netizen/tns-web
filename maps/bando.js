@@ -6,7 +6,7 @@ const nap = the => new Promise((xong, loi) => { the.onload = xong; the.onerror =
 
 export function taoBanDo(khung, o) {
   let map = null, dangNap = false, viTri = null, huong = 0, lanThu = -Infinity;
-  let tuyen = null, den = null, theo = true, dan = false, bamGiu = null, baoTheo = () => {}; // tuyến [[lat,lon]…], điểm đến, bám xe, đang dẫn đường, bộ giữ-để-chọn
+  let tuyen = null, den = null, theo = true, dan = false, bamGiu = null, baoTheo = () => {}, baoCham = () => {}; // tuyến [[lat,lon]…], điểm đến, bám xe, đang dẫn đường, bộ giữ-để-chọn
   const toi = matchMedia('(prefers-color-scheme: dark)');
   const kieu = () => `https://tiles.openfreemap.org/styles/${toi.matches ? 'fiord' : 'liberty'}`;
   toi.addEventListener('change', () => map?.setStyle(kieu()));
@@ -51,6 +51,9 @@ export function taoBanDo(khung, o) {
       // người dùng tự kéo / chụm → thôi bám xe (lệnh camera của app không có originalEvent)
       const buong = e => { if (e.originalEvent && theo) capNhat.theoDoi(false); };
       m.on('dragstart', buong); m.on('zoomstart', buong);
+      // đang chạm / đã thả tay: để biết khi nào người dùng "để yên"
+      for (const ev of ['touchstart', 'mousedown']) m.on(ev, () => baoCham(true));
+      for (const ev of ['touchend', 'touchcancel', 'mouseup', 'dragend', 'zoomend']) m.on(ev, e => { if (e.originalEvent) baoCham(false); });
       let coKieu = false, coO = false;
       m.on('style.load', () => {
         coKieu = true;
@@ -92,6 +95,7 @@ export function taoBanDo(khung, o) {
   };
   capNhat.dangTheo = () => theo;
   capNhat.nghe = f => { baoTheo = f; };
+  capNhat.ngheCham = f => { baoCham = f; };
   // chế độ dẫn đường: nghiêng, zoom gần, xe nằm thấp trong khung
   capNhat.cheDoDan = bat => { dan = bat; if (map && theo && viTri) bamXe(); };
   capNhat.xemTuyen = () => {
@@ -100,7 +104,7 @@ export function taoBanDo(khung, o) {
     for (const [a, c] of tuyen) b.extend([c, a]);
     if (viTri) b.extend(viTri);
     map.easeTo({ pitch: 0, bearing: 0, padding: { top: 30, bottom: 30, left: 30, right: 30 }, duration: 0 });
-    map.fitBounds(b, { padding: 40, duration: 0, maxZoom: 17 });
+    map.fitBounds(b, { padding: { top: 40, bottom: 60, left: 40, right: 40 }, duration: 0, maxZoom: 17 }); // đáy chừa dải ghi công
   };
   capNhat.giua = () => { const c = map?.getCenter(); return c ? { lat: c.lat, lon: c.lng } : null; };
   // bật cho kéo/phóng bản đồ để chọn điểm; giữ tay ~0,6 giây trên bản đồ cũng chọn điểm đó (onGiu(lat, lon))
