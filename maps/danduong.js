@@ -311,8 +311,9 @@ export function taoDanDuong(P) {
     // chỉ là hình tĩnh của app + số lối ra; vẽ lại khi đổi bước
     if (hinhBuoc !== r.buoc) { hinhBuoc = r.buoc; $('mui').innerHTML = muiTen(r.buoc); }
     const loiRa = (r.buoc.loai === 26 || r.buoc.loai === 27) && r.buoc.vong ? `Lối ra thứ ${r.buoc.vong}` : '';
+    const toi = { 4: 'Tới nơi', 5: 'Tới nơi, bên phải', 6: 'Tới nơi, bên trái' }[r.buoc.loai];
     chu('kc', r.toiNoi ? 'Đã tới nơi' : dinhDangKc(r.kc));
-    chu('tenDuong', r.toiNoi ? den.ten : [loiRa, r.buoc.ten].filter(Boolean).join(' · ') || r.buoc.chu);
+    chu('tenDuong', r.toiNoi ? den.ten : toi ?? ([loiRa, r.buoc.ten].filter(Boolean).join(' · ') || r.buoc.chu));
     if (!r.toiNoi) chu('cauDan', `${r.buoc.chu} · còn ${dinhDangKc(r.conLai)} · ${dinhDangTg(r.conTg)}`);
     for (const n of r.nhac) {
       noi(n.chu);
