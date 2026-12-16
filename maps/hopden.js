@@ -1,3 +1,4 @@
+import { giaiMaDuong } from './tuyen.js';
 // Lõi hộp đen: điểm ghi, lô băm nối chuỗi, khoảng trống, cắt quanh sự cố, xuất CSV/GPX/SHA-256.
 export const CUA_SO_SU_CO = 120000; // ±2 phút
 export const KHOANG_TRONG = 5000;   // ms giữa 2 điểm lớn hơn thế là "khoảng trống" (khóa màn hình, mất GPS, đóng app)
@@ -83,6 +84,13 @@ export function xuatCsv(diem, trong = [], moc = []) {
     xe.set(k, (xe.has(k) ? xe.get(k) + '|' : '') + m.xeChi);
     gioBam.set(k, [...(gioBam.get(k) ?? []), `hieu chuan xe chi ${m.xeChi} bam luc ${gioIso(m.t)}`]);
   }
+  // dẫn đường: điểm đến + độ dài tuyến ghi vào ghi_chu (tuyến đầy đủ nằm trong tệp GPX)
+  for (const m of moc.filter(m => m.loai === 'dan_duong').sort((a, b) => a.t - b.t)) {
+    const i = diem.findIndex(d => d[0] >= m.t), k = i >= 0 ? i : diem.length - 1;
+    if (k < 0) continue;
+    const bo = x => String(x ?? '').replace(/[,;"\r\n\s]+/g, ' ').trim();
+    gioBam.set(k, [...(gioBam.get(k) ?? []), `dan duong ${bo(m.su)} den ${m.den?.lat} ${m.den?.lon} (${bo(m.den?.ten)})${m.dai ? ` tuyen ${m.dai} m` : ''} luc ${gioIso(m.t)}`]);
+  }
   const dong = diem.map((d, i) => {
     const truoc = trong.find(g => g.den === d[0]);
     const sau = i === diem.length - 1 && trong.find(g => g.tu === d[0]);
@@ -103,9 +111,12 @@ export const moTaTrong = g => `không có dữ liệu ${g.tu ? 'từ ' + gioIso(
 
 const xml = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
-export function xuatGpx(diem, { moc = [], ghiChu = '' } = {}) {
+// dan: các bản ghi loai 'dan_duong' {t, su, den:{lat,lon,ten}, tuyen: polyline6 | undefined}
+export function xuatGpx(diem, { moc = [], ghiChu = '', dan = [] } = {}) {
   // chỉ ghim vị trí khi có điểm GPS sát lúc bấm; không suy vị trí từ điểm cách xa
   const khongViTri = [];
+  const den = dan.filter(m => m.den).map(m => `<wpt lat="${m.den.lat}" lon="${m.den.lon}"><time>${new Date(m.t).toISOString()}</time><name>Điểm đến (${xml(m.su ?? '')})${m.den.ten ? ': ' + xml(m.den.ten) : ''}</name></wpt>`).join('\n');
+  const rte = dan.filter(m => m.tuyen).map(m => `<rte><name>Tuyến dẫn đường ${xml(m.su ?? '')} ${new Date(m.t).toISOString()}</name>\n${giaiMaDuong(m.tuyen).map(([a, b]) => `<rtept lat="${a}" lon="${b}"/>`).join('\n')}\n</rte>`).join('\n');
   const wpt = moc.map(t => {
     const gan = diem.reduce((a, b) => Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a, diem[0]);
     if (gan && Math.abs(gan[0] - t) <= KHOANG_TRONG) return `<wpt lat="${gan[1]}" lon="${gan[2]}"><time>${new Date(t).toISOString()}</time><name>Đánh dấu sự cố</name></wpt>`;
@@ -123,7 +134,8 @@ export function xuatGpx(diem, { moc = [], ghiChu = '' } = {}) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="TNS Maps" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata><desc>${xml([MIEN_TRU, ghiChu, ...khongViTri].filter(Boolean).join(' '))}</desc></metadata>
-${wpt}
+${[wpt, den].filter(Boolean).join('\n')}
+${rte}
 <trk><name>TNS Maps</name>
 <trkseg>
 ${doan}</trkseg>

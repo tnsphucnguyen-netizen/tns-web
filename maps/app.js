@@ -6,6 +6,7 @@ import { taoBanDo } from './bando.js';
 import { danhGiaTatCa, moHinhXe, xeChiTu, doTre } from './hieuchuan.js';
 import { guiHangDoi, taoGui, tenTep, URL_HOP_LE } from './guive.js';
 import { taoBoKhop, taoBoNapO, THAM_SO as KHOP } from './khop.js';
+import { taoDanDuong } from './danduong.js';
 
 const $ = id => document.getElementById(id);
 const tinhToc = taoBoTocDo();
@@ -21,12 +22,14 @@ const gui = { bat: false, url: '', ma: '', gon: '', daGui: {}, dang: false, lan:
 try { Object.assign(gui, JSON.parse(docLuu('guiCauHinh')), { daGui: JSON.parse(docLuu('guiDaGui')) ?? {} }); } catch { /* chưa cấu hình */ }
 gui.gon = gui.bat ? ' · ☁ …' : '';
 const khop = taoBoKhop();
-const napO = taoBoNapO(async ten => {
+const layO = async ten => {
   const r = await fetch(`du_lieu/${ten}.json`);
   if (r.status === 404) return null; // ô không có đường chính
   if (!r.ok) throw new Error(r.status);
   return r.json();
-});
+};
+const napO = taoBoNapO(layO);
+let viTriCuoi = null; // {lat, lon, saiSo, t} của lần nhận GPS tốt gần nhất
 let duong = null; // đường OSM đang khớp, null = dùng lựa chọn của người dùng
 const banDo = taoBanDo(document.getElementById('khungBanDo'), document.getElementById('banDo'));
 
@@ -38,6 +41,26 @@ function tinhGioiHan() {
   if (caiDat.bien) the[caiDat.loaiXe === 'ganmay' ? 'maxspeed:moped' : 'maxspeed:motorcycle'] = String(caiDat.bien);
   return gioiHan(the, caiDat.loaiXe, caiDat.khuVuc === 'trong');
 }
+
+// dẫn đường: kiểm cấm xe máy dọc tuyến bằng dữ liệu đường M4 (bộ nạp riêng, khỏi đẩy ô của bộ khớp xe ra khỏi bộ nhớ)
+const napOTuyen = taoBoNapO(layO);
+let lucMocCuoi = 0; // khóa t của kho 'moc' phải khác nhau: put cùng t sẽ đè bản ghi cũ
+const choMs = ms => new Promise(r => setTimeout(r, ms));
+async function theTaiDiem(lat, lon) {
+  for (let i = 0; i < 30; i++) {
+    const o = napOTuyen(lat, lon, KHOP.banKinhMin);
+    if (o.du) return taoBoKhop()(o.ds, { lat, lon, saiSo: 10, huong: null, kmh: null })?.the ?? null;
+    await choMs(100);
+  }
+  return null;
+}
+const dd = taoDanDuong({
+  $, banDo, ve, docLuu, ghiLuu,
+  viTri: () => viTriCuoi && Date.now() - viTriCuoi.t < 30000 ? viTriCuoi : null,
+  tags: theTaiDiem, gioiHanTai: the => gioiHan(the, caiDat.loaiXe, null),
+  // ghi vào hộp đen của chuyến (kho moc): điểm đến + tuyến; lỗi lưu không được làm hỏng dẫn đường
+  ghiMoc: async rec => { try { await sanSang; const t = Math.max(Date.now(), lucMocCuoi + 1); lucMocCuoi = t; await kho.luuMoc({ t, chuyen: mayGhi.chuyen, ...rec }); } catch (e) { console.error(e); } },
+});
 
 function docLuu(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function ghiLuu(k, v) { try { localStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } }
@@ -100,7 +123,11 @@ function nhanViTri(pos) {
     if (mayGhi) mayGhi.them(d); else choGhi.push(d);
   }
   // sau khi đã ghi hộp đen: bản đồ có hỏng cũng không mất bằng chứng; điểm kém không kéo bản đồ đi
-  if (!r.boQua) try { banDo(lat, lon, heading, r.kmh); } catch (e) { console.error(e); }
+  if (!r.boQua) {
+    viTriCuoi = { lat, lon, saiSo, t: Date.now(), huong: heading != null && heading >= 0 && r.kmh >= 8 ? heading : null };
+    try { banDo(lat, lon, heading, r.kmh); } catch (e) { console.error(e); }
+    try { dd.capNhatViTri(viTriCuoi); } catch (e) { console.error(e); }
+  }
   ve();
 }
 
@@ -123,6 +150,7 @@ $('batDau').addEventListener('click', () => {
   setInterval(xaGhi, 5000);
   $('danhDau').hidden = false;
   $('hieuChuan').hidden = false;
+  $('danDuong').hidden = false;
   guiNgay();
   navigator.storage?.persist?.().catch(() => {});
   sanSang = moMayGhi();
@@ -174,16 +202,16 @@ async function lietKe() {
   for (const m of moc) if (!m.loai && !theoChuyen.has(m.chuyen)) theoChuyen.set(m.chuyen, []);
   ds.textContent = theoChuyen.size ? '' : 'Chưa có chuyến nào.';
   for (const [chuyen, lo] of [...theoChuyen].sort((a, b) => b[0] - a[0])) {
-    const diem = hd.cacDiem(lo), cua = moc.filter(m => m.chuyen === chuyen && !m.loai), nHC = moc.filter(m => m.chuyen === chuyen && m.loai).length;
-    const da = gui.daGui[chuyen], guiXong = da && da.soDiem >= diem.length && da.soMoc >= cua.length + nHC;
+    const diem = hd.cacDiem(lo), cua = moc.filter(m => m.chuyen === chuyen && !m.loai), nHC = moc.filter(m => m.chuyen === chuyen && m.loai === 'hieu_chuan').length, loaiChuyen = moc.filter(m => m.chuyen === chuyen && m.loai);
+    const da = gui.daGui[chuyen], guiXong = da && da.soDiem >= diem.length && da.soMoc >= cua.length + loaiChuyen.length;
     const div = document.createElement('div');
     div.className = 'chuyen';
     const ten = document.createElement('p');
     ten.textContent = `${new Date(diem[0]?.[0] ?? chuyen).toLocaleString('vi-VN')}${diem.length ? ' → ' + gio(diem.at(-1)[0]) : ''} · ${diem.length} điểm · ${cua.length} sự cố${nHC ? ` · ${nHC} mốc hiệu chuẩn` : ''}${guiXong ? ' · ✓ đã gửi' : da ? ' · ⏳ chờ gửi thêm điểm mới' : gui.bat ? ' · ⏳ chưa gửi' : ''}`;
     const hang = document.createElement('div');
     hang.className = 'hang';
-    for (const m of cua) hang.append(nut(`Xuất sự cố ${gio(m.t)}`, () => chuanBiXuat(chuyen, [m.t], m.t)));
-    hang.append(nut('Xuất cả chuyến', () => chuanBiXuat(chuyen, cua.map(m => m.t), undefined, moc.filter(m => m.chuyen === chuyen && m.loai === 'hieu_chuan'))));
+    for (const m of cua) hang.append(nut(`Xuất sự cố ${gio(m.t)}`, () => chuanBiXuat(chuyen, [m.t], m.t, loaiChuyen.filter(x => x.loai === 'dan_duong' && Math.abs(x.t - m.t) <= hd.CUA_SO_SU_CO))));
+    hang.append(nut('Xuất cả chuyến', () => chuanBiXuat(chuyen, cua.map(m => m.t), undefined, loaiChuyen)));
     hang.append(nut('Xóa', async () => {
       if (mayGhi?.chuyen === chuyen) return alert('Chuyến đang ghi, không xóa được.');
       if (!confirm(`Xóa vĩnh viễn chuyến này${cua.length ? ` và ${cua.length} đánh dấu sự cố` : ''}?`)) return;
@@ -196,7 +224,7 @@ async function lietKe() {
 }
 
 // iOS chỉ cho mở bảng Chia sẻ ngay sau một lần chạm, nên chuẩn bị tệp trước rồi mới hiện nút Gửi
-async function chuanBiXuat(chuyen, moc, quanh, mocHC = []) { // mocHC: mốc hiệu chuẩn, chỉ ghi vào CSV xuất cả chuyến
+async function chuanBiXuat(chuyen, moc, quanh, mocLoai = []) { // mocLoai: mốc hiệu chuẩn (chỉ xuất cả chuyến) + bản ghi dẫn đường
   await xaGhi();
   const lo = await kho.loCuaChuyen(chuyen);
   const hong = await hd.kiemChuoi(lo);
@@ -209,8 +237,8 @@ async function chuanBiXuat(chuyen, moc, quanh, mocHC = []) { // mocHC: mốc hi�
   const ghiChu = [chuoiBam, ...trong.map(g => `Khoảng trống: ${hd.moTaTrong(g)}.`)].join(' ');
   const ten = 'tns-maps_' + hd.gioIso(quanh ?? chuyen).slice(0, 19).replace(/[:T]/g, '-') + (quanh ? '_su-co' : '_chuyen');
   const tep = [
-    new File([hd.xuatCsv(diem, trong, mocHC)], ten + '.csv', { type: 'text/csv' }),
-    new File([hd.xuatGpx(diem, { moc, ghiChu })], ten + '.gpx', { type: 'application/gpx+xml' }),
+    new File([hd.xuatCsv(diem, trong, mocLoai)], ten + '.csv', { type: 'text/csv' }),
+    new File([hd.xuatGpx(diem, { moc, ghiChu, dan: mocLoai.filter(m => m.loai === 'dan_duong') })], ten + '.gpx', { type: 'application/gpx+xml' }),
   ];
   const bam = await Promise.all(tep.map(async f => `${await hd.sha256(await f.arrayBuffer())}  ${f.name}`));
   tep.push(new File([bam.join('\n') + '\n'], ten + '.sha256.txt', { type: 'text/plain' }));

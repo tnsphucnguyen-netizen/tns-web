@@ -6,6 +6,7 @@ const nap = the => new Promise((xong, loi) => { the.onload = xong; the.onerror =
 
 export function taoBanDo(khung, o) {
   let map = null, dangNap = false, viTri = null, huong = 0, lanThu = -Infinity;
+  let tuyen = null, den = null, theo = true, dan = false, bamGiu = null; // tuyến [[lat,lon]…], điểm đến, bám xe, đang dẫn đường, bộ giữ-để-chọn
   const toi = matchMedia('(prefers-color-scheme: dark)');
   const kieu = () => `https://tiles.openfreemap.org/styles/${toi.matches ? 'fiord' : 'liberty'}`;
   toi.addEventListener('change', () => map?.setStyle(kieu()));
@@ -17,6 +18,19 @@ export function taoBanDo(khung, o) {
     bao('Không hiện được bản đồ. Đồng hồ và hộp đen vẫn chạy.');
   };
 
+  const duLieuTuyen = () => ({ type: 'FeatureCollection', features: tuyen ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: tuyen.map(([a, b]) => [b, a]) } }] : [] });
+  const duLieuDen = () => ({ type: 'FeatureCollection', features: den ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [den.lon, den.lat] } }] : [] });
+  // lớp tuyến + điểm đến: dựng lại sau mỗi lần đổi kiểu nền (sáng/tối)
+  function themLop(m) {
+    if (m.getSource('tuyen')) return;
+    m.addSource('tuyen', { type: 'geojson', data: duLieuTuyen() });
+    m.addLayer({ id: 'tuyen-vien', type: 'line', source: 'tuyen', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 12 } });
+    m.addLayer({ id: 'tuyen-day', type: 'line', source: 'tuyen', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0a84ff', 'line-width': 7 } });
+    m.addSource('den', { type: 'geojson', data: duLieuDen() });
+    m.addLayer({ id: 'den-cham', type: 'circle', source: 'den', paint: { 'circle-radius': 11, 'circle-color': '#d60000', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
+  }
+  const capNhatLop = () => { map?.getSource('tuyen')?.setData(duLieuTuyen()); map?.getSource('den')?.setData(duLieuDen()); };
+
   async function khoiTao() {
     dangNap = true;
     bao('Đang tải bản đồ…');
@@ -25,11 +39,13 @@ export function taoBanDo(khung, o) {
       if (!document.querySelector('link[href$="maplibre-gl.css"]')) viec.push(nap(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: THU_VIEN + 'maplibre-gl.css' })));
       if (!window.maplibregl) viec.push(nap(Object.assign(document.createElement('script'), { src: THU_VIEN + 'maplibre-gl.js' })));
       await Promise.all(viec);
-      const m = map = new window.maplibregl.Map({ container: o, style: kieu(), center: viTri, zoom: 16, bearing: huong,
-        interactive: false, attributionControl: { compact: false } });
+      // interactive để chọn điểm được; ngoài lúc chọn, CSS chặn chạm vào bản đồ (#khungBanDo.chon)
+      const m = map = new window.maplibregl.Map({ container: o, style: kieu(), center: viTri, zoom: dan ? 17 : 16, bearing: huong, pitch: dan ? 50 : 0,
+        interactive: true, attributionControl: { compact: false } });
       let coKieu = false, coO = false;
       m.on('style.load', () => {
         coKieu = true;
+        try { themLop(m); } catch (e) { console.error(e); }
         // nhãn theo tên tiếng Việt, không dùng tên tiếng Anh
         for (const l of m.getStyle().layers) {
           if (l.type === 'symbol' && JSON.stringify(l.layout?.['text-field'] ?? '').includes('name')) m.setLayoutProperty(l.id, 'text-field', ['get', 'name']);
@@ -45,11 +61,52 @@ export function taoBanDo(khung, o) {
     dangNap = false;
   }
 
-  return function capNhat(lat, lon, h, kmh) {
+  const rongPhu = () => dan ? { top: Math.round(o.clientHeight * 0.35), bottom: 0, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 };
+  function bamXe() {
+    map.jumpTo({ center: viTri, bearing: huong, zoom: dan ? 17 : 16, pitch: dan ? 50 : 0, padding: rongPhu() });
+  }
+
+  function capNhat(lat, lon, h, kmh) {
     viTri = [lon, lat];
     // đứng yên thì hướng GPS nhảy lung tung → giữ hướng cũ
     if (Number.isFinite(h) && h >= 0 && kmh >= 8) huong = h;
-    if (map) map.jumpTo({ center: viTri, bearing: huong });
+    if (map) { if (theo) bamXe(); }
     else if (!dangNap && Date.now() - lanThu > 15000) { lanThu = Date.now(); khoiTao(); }
+  }
+  // vẽ tuyến (null = xóa) và điểm đến {lat, lon}
+  capNhat.veTuyen = (diem, d = null) => { tuyen = diem; den = d; capNhatLop(); };
+  capNhat.theoDoi = bat => { theo = bat; if (bat && map && viTri) bamXe(); };
+  // chế độ dẫn đường: nghiêng, zoom gần, xe nằm thấp trong khung
+  capNhat.cheDoDan = bat => { dan = bat; if (map && theo && viTri) bamXe(); };
+  capNhat.xemTuyen = () => {
+    if (!map || !tuyen?.length) return;
+    const b = new window.maplibregl.LngLatBounds();
+    for (const [a, c] of tuyen) b.extend([c, a]);
+    if (viTri) b.extend(viTri);
+    map.easeTo({ pitch: 0, bearing: 0, padding: { top: 30, bottom: 30, left: 30, right: 30 }, duration: 0 });
+    map.fitBounds(b, { padding: 40, duration: 0, maxZoom: 17 });
   };
+  capNhat.giua = () => { const c = map?.getCenter(); return c ? { lat: c.lat, lon: c.lng } : null; };
+  // bật cho kéo/phóng bản đồ để chọn điểm; giữ tay ~0,6 giây trên bản đồ cũng chọn điểm đó (onGiu(lat, lon))
+  capNhat.tuongTac = (bat, onGiu) => {
+    khung.classList.toggle('chon', !!bat);
+    bamGiu?.(); bamGiu = null;
+    if (!bat || !map) return;
+    let t = null, x0 = 0, y0 = 0;
+    const huy = () => { clearTimeout(t); t = null; };
+    const xuong = e => {
+      if (!e.isPrimary) return huy(); // ngón thứ 2 (chụm tay) → không phải giữ-để-chọn
+      x0 = e.clientX; y0 = e.clientY; huy();
+      t = setTimeout(() => {
+        const r = o.getBoundingClientRect(), p = map.unproject([x0 - r.left, y0 - r.top]);
+        t = null; onGiu?.(p.lat, p.lng);
+      }, 600);
+    };
+    const di = e => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) huy(); };
+    o.addEventListener('pointerdown', xuong); o.addEventListener('pointermove', di);
+    o.addEventListener('pointerup', huy); o.addEventListener('pointercancel', huy);
+    bamGiu = () => { huy(); o.removeEventListener('pointerdown', xuong); o.removeEventListener('pointermove', di); o.removeEventListener('pointerup', huy); o.removeEventListener('pointercancel', huy); };
+  };
+  capNhat.coBanDo = () => !!map && khung.classList.contains('co-ban-do');
+  return capNhat;
 }
