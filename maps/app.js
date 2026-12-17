@@ -13,6 +13,7 @@ import { taoBaoCao } from './baocao.js';
 import { docCamera, gopCamera, boCamera, cauCamera, taoCameraTu } from './camera.js';
 import { thongKe } from './doichieu.js';
 import { boManToi } from './tietkiem.js';
+import { taoManHanhTrinh } from './manhanhtrinh.js';
 import { taoLuuBanDo, oTuyen, oNha, oDuLieu, diemQuanh } from './ngoaituyen.js';
 
 const $ = id => document.getElementById(id);
@@ -245,7 +246,7 @@ const gio = t => new Date(t).toLocaleTimeString('vi-VN');
 
 // ===== Tiết kiệm pin: dừng > 2 phút thì tối màn hình =====
 const toiMan = boManToi();
-const coBangMo = () => ['panelDich', 'panelCaiDat', 'panelCamNang', 'panelDoiChieu', 'choDan', 'khungHC', 'bangBien'].some(id => !$(id).hidden);
+const coBangMo = () => ['panelHanhTrinh', 'panelDich', 'panelCaiDat', 'panelCamNang', 'panelDoiChieu', 'choDan', 'khungHC', 'bangBien'].some(id => !$(id).hidden);
 function xetToiMan() {
   const toi = caiDat.tuToi !== false && toiMan.capNhat(Date.now() - lucNhan < MAT_TIN_HIEU ? kmh : null) && !coBangMo();
   $('manToi').hidden = !toi;
@@ -282,6 +283,13 @@ $('tuLuuTuyen').checked = docLuu('tuLuuTuyen') !== '0';
 $('tuLuuTuyen').addEventListener('change', () => ghiLuu('tuLuuTuyen', $('tuLuuTuyen').checked ? '1' : '0'));
 $('tuToi').checked = caiDat.tuToi !== false;
 $('tuToi').addEventListener('change', () => { caiDat.tuToi = $('tuToi').checked; ghiLuu('caiDat', JSON.stringify({ ...caiDat, bien: 0 })); });
+
+// ===== Hành trình 3/7/30 ngày =====
+const manHanhTrinh = taoManHanhTrinh({
+  $, doc: docLuu, ghi: ghiLuu,
+  docDiem: async () => { await xaGhi(); return (await kho.tatCaLo()).flatMap(l => l.diem).sort((a, b) => a[0] - b[0]); },
+});
+$('moHanhTrinh').addEventListener('click', () => { dongCaiDat(); manHanhTrinh.mo(); });
 
 // ===== Đối chiếu tốc độ =====
 const baoCao = taoBaoCao({

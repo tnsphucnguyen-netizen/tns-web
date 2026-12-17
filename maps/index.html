@@ -176,6 +176,18 @@
   #nutBien button { min-height: 54px; font-size: 24px; font-weight: 800; }
   #nutBien .rong { grid-column: 1 / -1; font-size: 19px; }
 
+  /* ---- hành trình ---- */
+  #htSo button[aria-pressed="true"] { background: #ffeb00; color: #000; font-weight: 700; }
+  .htTom { font-size: 20px; font-weight: 700; margin: 10px 0; }
+  #htBanDo { height: 42vh; min-height: 220px; border-radius: 12px; overflow: hidden; background: #111; }
+  #htCot { display: flex; align-items: flex-end; gap: 2px; height: 90px; margin-top: 10px; }
+  #htCot button { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: linear-gradient(#ff9f0a, #ff9f0a) bottom / 100% var(--cao) no-repeat, linear-gradient(#333, #333) bottom / 100% 2px no-repeat; }
+  #htCot button[aria-pressed="true"] { background-color: #3a3a3c; outline: 1px solid #fff; }
+  .htTruc { display: flex; justify-content: space-between; margin: 4px 0 8px; }
+  #htNoi { padding-left: 22px; } #htNoi button { width: 100%; text-align: left; margin-bottom: 6px; font-size: 15px; }
+  .chonTep { justify-content: center; border: 1px solid #444; border-radius: 12px; padding: 0 16px; min-height: 48px; background: #1c1c1e; cursor: pointer; }
+  @media (orientation: landscape) { .htKhung { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; } #htBanDo { height: 56vh; position: sticky; top: calc(70px + env(safe-area-inset-top)); } }
+
   /* ---- tối màn khi dừng ---- */
   #manToi { position: fixed; inset: 0; z-index: 50; background: #000; display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
   #manToi span { color: #333; font-size: 15px; }
@@ -373,7 +385,7 @@
   <p><select id="loaiDuong" aria-label="Loại đường"><option value="B">Hai chiều, hoặc một chiều 1 làn</option><option value="A">Đường đôi, hoặc một chiều từ 2 làn</option></select></p>
 
   <h3>Chuyến đã ghi <button type="button" data-cn="hop-den">ⓘ</button></h3>
-  <div class="hang"><button id="xemChuyen">Xem chuyến đã ghi</button></div>
+  <div class="hang"><button id="xemChuyen">Xem chuyến đã ghi</button><button id="moHanhTrinh">🗺 Hành trình</button></div>
   <div id="tepXuat" role="status"></div>
   <div id="dsChuyen"></div>
 
@@ -391,11 +403,29 @@
   <p id="guiTrangThai" role="status" class="ghiChu"></p>
 </div>
 
+<div id="panelHanhTrinh" class="bang" hidden role="dialog" aria-label="Hành trình">
+  <div class="dauBang"><h2>🗺 Hành trình</h2><button id="htDong" aria-label="Đóng">✕</button></div>
+  <div id="htSo" class="hang"><button type="button" data-n="3">3 ngày</button><button type="button" data-n="7">7 ngày</button><button type="button" data-n="30">30 ngày</button></div>
+  <p id="htTom" class="htTom" role="status"></p>
+  <div class="htKhung">
+    <div id="htBanDo"></div>
+    <div>
+      <div id="htCot"></div>
+      <p class="ghiChu htTruc"><span id="htDau"></span><span>hôm nay</span></p>
+      <div class="hang"><button id="htXoaNgay" hidden></button></div>
+      <h3>Nơi đã ghé <button type="button" data-cn="hanh-trinh">ⓘ</button></h3>
+      <ol id="htNoi"></ol>
+      <div class="hang"><label class="chonTep">📥 Nhập Dòng thời gian Google<input id="htNhap" type="file" accept=".json,application/json" hidden></label><button id="htXoaHet">Xóa hết</button></div>
+      <p id="htLoi" role="status" class="ghiChu"></p>
+    </div>
+  </div>
+</div>
+
 <div id="panelCamNang" class="bang" hidden role="dialog" aria-label="Cẩm nang">
   <div class="dauBang"><h2>ⓘ Cẩm nang</h2><button id="dongCamNang" aria-label="Đóng">✕</button></div>
   <div id="mucLuc">
     <button data-cn="bat-dau">Bắt đầu</button><button data-cn="toc-do">Tốc độ</button><button data-cn="bien">Biển báo</button><button data-cn="dan-duong">Dẫn đường</button>
-    <button data-cn="google">Dán link Google Maps</button><button data-cn="camera">Camera</button><button data-cn="ngoai-tuyen">Ngoại tuyến &amp; pin</button><button data-cn="dung-xe">Khi bị dừng xe</button><button data-cn="hop-den">Hộp đen</button><button data-cn="bai-test">Bài test</button><button data-cn="gui">Gửi hộp đen</button><button data-cn="lac">Lắc hoàn tác</button><button data-cn="cap-nhat">Cập nhật app</button><button data-cn="rieng-tu">Riêng tư</button>
+    <button data-cn="google">Dán link Google Maps</button><button data-cn="camera">Camera</button><button data-cn="ngoai-tuyen">Ngoại tuyến &amp; pin</button><button data-cn="hanh-trinh">Hành trình</button><button data-cn="dung-xe">Khi bị dừng xe</button><button data-cn="hop-den">Hộp đen</button><button data-cn="bai-test">Bài test</button><button data-cn="gui">Gửi hộp đen</button><button data-cn="lac">Lắc hoàn tác</button><button data-cn="cap-nhat">Cập nhật app</button><button data-cn="rieng-tu">Riêng tư</button>
   </div>
   <section id="cn-bat-dau"><h3>Bắt đầu</h3><ol>
     <li>Mở trang app bằng Safari → Chia sẻ → <b>Thêm vào MH chính</b>.</li>
@@ -438,6 +468,11 @@
     <li>Mất mạng: vẫn thấy bản đồ đã lưu, tốc độ, giới hạn và tuyến đang đi. Tính tuyến mới thì cần mạng.</li>
     <li>Dừng quá 2 phút: màn hình tối (GPS và hộp đen vẫn chạy), chạm để sáng; chạy lại tự sáng. Tắt được trong ⚙.</li>
     <li>Đang dẫn: <b>📤</b> gửi “Đang tới, còn X phút” kèm vị trí qua Zalo hay tin nhắn (bạn tự chọn).</li></ul></section>
+  <section id="cn-hanh-trinh"><h3>Hành trình 3 / 7 / 30 ngày</h3><ul>
+    <li>⚙ → <b>🗺 Hành trình</b>: đường đã đi (đi càng nhiều càng đậm), km mỗi ngày (chạm cột để xem riêng ngày đó), nơi dừng quá 5 phút (chỉ tính lúc app đang mở).</li>
+    <li><b>Giới hạn của iPhone:</b> app web KHÔNG ghi được GPS khi bị ẩn hoặc khóa màn hình, chỉ ghi khi đang mở.</li>
+    <li>Muốn đủ cả ngày: trên app Google Maps, vào phần Cài đặt → Dòng thời gian → Xuất dữ liệu, lưu tệp JSON vào máy, rồi <b>📥 Nhập Dòng thời gian Google</b> (cần đã bật Dòng thời gian trong Google Maps).</li>
+    <li>Dữ liệu chỉ nằm trên máy, không gửi đi đâu. Xóa theo ngày hoặc xóa hết được; hộp đen vẫn giữ riêng. Xóa chuyến trong hộp đen thì phần app ghi của chuyến đó cũng mất.</li></ul></section>
   <section id="cn-camera"><h3>Camera tốc độ và vượt tốc</h3><ul>
     <li>Cách camera 500 m phía trước: hiện “📷 … m” cạnh biển và đọc “Phía trước có camera, giới hạn N”.</li>
     <li>N là mức thấp hơn giữa camera và đoạn đang đi. Đường cong có thể báo muộn.</li>
