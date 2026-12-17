@@ -193,6 +193,7 @@
   #manToi span { color: #333; font-size: 15px; }
   body.dan #dGui { width: 46px; min-width: 46px; height: 46px; border-radius: 50%; padding: 0; font-size: 0; }
   body.dan #dGui::before { content: "📤"; font-size: 20px; }
+  body:not(.chay) #dGui { display: none; }
 
   /* ---- đối chiếu tốc độ ---- */
   #bcTom p { margin: 2px 0; }
@@ -269,7 +270,7 @@
     body.chay:has(#moGoogle:not([hidden])) #thanhDan p { font-size: 14px; margin-bottom: 4px; }
     body.chay:has(#moGoogle:not([hidden])) .suCo button { min-height: 40px; font-size: 14px; padding: 4px; }
     /* dẫn đường ngang: hướng rẽ bên trái, xe lệch phải để thấy đường phía trước */
-    body.dan #huongRe { right: auto; width: min(46vw, 420px); }
+    body.dan #huongRe { right: auto; width: min(50vw, 470px); }
     #bangBien { left: 46%; }
     body.dan #bangBien { left: 42%; bottom: calc(70px + env(safe-area-inset-bottom)); }
     #nutBien button { min-height: 46px; }
@@ -280,7 +281,21 @@
     body.dan .hangBien { left: calc(144px + env(safe-area-inset-left)); }
     body.dan #cauDan { display: none; }
     body.dan #baoNoi { bottom: calc(var(--noi) + 136px); max-width: 40vw; }
-    #kc { font-size: min(7vw, 12vh); } #mui { width: min(11vw, 20vh); height: min(11vw, 20vh); } #tenDuong { font-size: min(3.4vw, 6.5vh); }
+    #kc { font-size: min(7vw, 12vh); } #mui { width: min(11vw, 20vh); height: min(11vw, 20vh); } #tenDuong { font-size: min(3.4vw, 6.5vh); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    body:not(.chay):not(.dan) #toc { font-size: min(30vw, 36vh); }
+    body:not(.chay):not(.dan) #bien { width: min(22vw, 30vh); font-size: min(10vw, 14vh); border-width: min(2vw, 3vh); }
+    body:not(.chay):not(.dan) #batDau { padding: 10px; font-size: 22px; }
+    /* giữ tuyến: thanh tuyến thêm vào, thu số và biển vừa đủ (vẫn giữ dòng nguồn giới hạn) */
+    body.chay:not(.dan):has(#dGui:not([hidden])) main { grid-template-columns: minmax(0, 1fr) auto minmax(0, 50vw); }
+    body.chay:not(.dan):has(#dGui:not([hidden])) #toc { font-size: min(18vw, 36vh); }
+    body.chay:not(.dan):has(#dGui:not([hidden])) #bien { width: min(13vw, 26vh); font-size: min(6vw, 12vh); }
+    body.chay:not(.dan):has(#dGui:not([hidden])) #thanhDan p { font-size: 14px; margin-bottom: 4px; }
+    body.chay:not(.dan):has(#dGui:not([hidden])) :is(#thanhDan, .nut) button { min-height: 44px; padding: 4px 8px; font-size: 14px; }
+    body.chay:not(.dan):has(#dGui:not([hidden])) #trangThai { font-size: 11px; }
+    /* mở lại app khi còn tuyến giữ (chưa Bắt đầu): không để hàng nút dưới bị cắt */
+    body:not(.chay):not(.dan):has(#thanhDan:not([hidden])) #toc { font-size: min(18vw, 20vh); }
+    body:not(.chay):not(.dan):has(#thanhDan:not([hidden])) #bien { width: min(11vw, 20vh); font-size: min(5vw, 9vh); }
+    body:not(.chay):not(.dan):has(#thanhDan:not([hidden])) :is(.dv, #nguon, #trangThai) { display: none; }
   }
 </style>
 </head>
@@ -369,25 +384,26 @@
 <div id="panelCaiDat" class="bang" hidden role="dialog" aria-label="Cài đặt">
   <div class="dauBang"><h2>⚙ Cài đặt</h2><button id="dongCaiDat" aria-label="Đóng">✕</button></div>
 
-  <h3>Biển tốc độ <button type="button" data-cn="bien">ⓘ</button></h3>
-  <div class="hang"><button id="moBien">Chọn số theo biển ngoài đường</button></div>
-  <h3>Camera tốc độ <button type="button" data-cn="camera">ⓘ</button></h3>
-  <div id="dsCam"></div>
-  <label><input id="docGiong" type="checkbox"> Đọc giọng (chỉ đường, camera, vượt tốc)</label>
-  <h3>Bản đồ ngoại tuyến <button type="button" data-cn="ngoai-tuyen">ⓘ</button></h3>
-  <div class="hang"><button id="luuNha">Lưu vùng quanh đây</button><button id="xoaBD">Xóa đã lưu</button></div>
-  <label><input id="tuLuuTuyen" type="checkbox"> Tự lưu bản đồ dọc tuyến khi dẫn (tốn 4G)</label>
-  <p id="bdDung" class="ghiChu"></p><p id="loiBD" role="status" class="ghiChu"></p>
-  <label><input id="tuToi" type="checkbox"> Dừng quá 2 phút thì tối màn hình</label>
-  <h3>Xe và đường</h3>
+  <h3>Xe và giới hạn <button type="button" data-cn="bien">ⓘ</button></h3>
   <p><select id="loaiXe" aria-label="Loại xe"><option value="moto">Xe máy trên 50 cc</option><option value="ganmay">Xe gắn máy ≤ 50 cc / điện nhỏ</option></select></p>
   <p><select id="khuVuc" aria-label="Khu vực"><option value="trong">Trong khu đông dân cư</option><option value="ngoai">Ngoài khu đông dân cư</option></select></p>
   <p><select id="loaiDuong" aria-label="Loại đường"><option value="B">Hai chiều, hoặc một chiều 1 làn</option><option value="A">Đường đôi, hoặc một chiều từ 2 làn</option></select></p>
+  <div class="hang"><button id="moBien">Chọn số theo biển ngoài đường</button></div>
+
+  <h3>Khi đang chạy</h3>
+  <label><input id="docGiong" type="checkbox"> Đọc giọng (chỉ đường, camera, vượt tốc)</label>
+  <label><input id="tuToi" type="checkbox"> Dừng quá 2 phút thì tối màn hình</label>
+  <div id="dsCam"></div>
 
   <h3>Chuyến đã ghi <button type="button" data-cn="hop-den">ⓘ</button></h3>
   <div class="hang"><button id="xemChuyen">Xem chuyến đã ghi</button><button id="moHanhTrinh">🗺 Hành trình</button></div>
   <div id="tepXuat" role="status"></div>
   <div id="dsChuyen"></div>
+
+  <h3>Bản đồ ngoại tuyến <button type="button" data-cn="ngoai-tuyen">ⓘ</button></h3>
+  <div class="hang"><button id="luuNha">Lưu vùng quanh đây</button><button id="xoaBD">Xóa đã lưu</button></div>
+  <label><input id="tuLuuTuyen" type="checkbox"> Tự lưu bản đồ dọc tuyến khi dẫn (tốn 4G)</label>
+  <p id="bdDung" class="ghiChu"></p><p id="loiBD" role="status" class="ghiChu"></p>
 
   <h3>Đồng hồ xe <button type="button" data-cn="bai-test">ⓘ</button></h3>
   <label><input id="hienDongHo" type="checkbox"> Hiện “đồng hồ xe ≈” cạnh tốc độ thật</label>

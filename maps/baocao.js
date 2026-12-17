@@ -211,7 +211,7 @@ export function taoBaoCao(P) {
     if (toi !== lan) return;
     tep = [new File([png], `${ten}.png`, { type: 'image/png' }), new File([csv], `${ten}.csv`, { type: 'text/csv' })];
     const o = $('bcTai'); o.textContent = '';
-    for (const f of tep) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.textContent = '⬇ ' + f.name; o.append(a); }
+    for (const f of tep) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.textContent = f.type === 'image/png' ? '⬇ Tải ảnh (PNG)' : '⬇ Tải số liệu (CSV)'; o.append(a); }
     hien('bcChiaSe', !!navigator.canShare?.({ files: tep }));
     hien('bcNut', true);
     $('bcMa').textContent = `Mã kiểm CSV (SHA-256): ${ma}`;

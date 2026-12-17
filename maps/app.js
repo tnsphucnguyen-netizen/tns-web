@@ -153,7 +153,7 @@ function ve() {
   for (const b of $('nutBien').children) b.classList.toggle('chon', Number(b.dataset.v) === caiDat.bien);
   if (dangChay) {
     $('trangThai').textContent = (!moi ? 'Đang chờ GPS…' : `GPS ±${Math.round(saiSo)} m` + (giuSang ? ' · giữ sáng' : ' · CHƯA giữ sáng được'));
-    $('trangThai').textContent += loiLuu || ` · ● ${mayGhi?.daLuu ?? 0}` + luc;
+    $('trangThai').textContent += loiLuu || ` · ● ghi ${mayGhi?.daLuu ?? 0}` + luc;
     if (gui.bat) $('trangThai').textContent += gui.gon;
     // đang dẫn đường chỉ hiện dòng này khi có vấn đề hoặc vừa bấm ⚑
     $('trangThai').classList.toggle('loi', !moi || !!loiLuu || !giuSang || luc.includes('KHÔNG') || Date.now() < hienTTDen);
@@ -427,6 +427,9 @@ $('themCam').addEventListener('click', () => {
 });
 function veDsCam() {
   const o = $('dsCam'); o.textContent = '';
+  if (camTu.ds().length) {
+    o.innerHTML = '<h3>Camera bạn đã thêm <button type="button" data-cn="camera">ⓘ</button></h3>';
+  }
   camTu.ds().forEach((c, i) => {
     const d = document.createElement('div'); d.className = 'hang';
     const s = document.createElement('span'); s.textContent = `📷 ${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}${c.kmh ? ` · ${c.kmh}` : ''}`;

@@ -234,7 +234,7 @@ export function taoDanDuong(P) {
     const t = tuyen = cacTuyen[i], toi = lan;
     const toiLuc = new Date(Date.now() + t.tg * 1000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
     canhTuyen = [canhGoc(), t.them].filter(Boolean).join(' ');
-    thanh(`${den.ten}: ${dinhDangKc(t.dai)} · ${dinhDangTg(t.tg)} · tới khoảng ${toiLuc}`, canhTuyen);
+    thanh(`${den.ten} · tới khoảng ${toiLuc}`, canhTuyen);
     banDo.veTuyen(t.diem, den);
     banDo.vePhu(cacTuyen.map((x, k) => ({ diem: x.diem, i: k })).filter(x => x.i !== i), chonTuyen);
     veThe(); nutBanDo();
