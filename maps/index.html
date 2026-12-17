@@ -152,7 +152,7 @@
   #mui svg { width: 100%; height: 100%; display: block; }
   .chuRe { flex: 1; min-width: 0; }
   #kc { font-size: min(12vw, 6.5vh); font-weight: 800; line-height: 1.05; }
-  #tenDuong { font-size: min(5.5vw, 3.2vh); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tenDuong { font-size: min(5.5vw, 3.2vh); line-height: 1.2; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } /* dài quá thì danduong.js thu chữ */
   #tiengDan { padding: 6px 10px; font-size: 22px; flex: none; }
   #cauDan { flex-basis: 100%; margin: 0; font-size: 14px; color: #cfe3ff; }
   #cauDan:empty { display: none; }
@@ -175,6 +175,8 @@
   #nutBien { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   #nutBien button { min-height: 54px; font-size: 24px; font-weight: 800; }
   #nutBien .rong { grid-column: 1 / -1; font-size: 19px; }
+
+  @media (orientation: landscape) and (min-height: 385px) { body.dan #huongRe.dai:has(#canhDan[hidden]) #cauDan:not(:empty) { display: block; } }
 
   /* ---- hành trình ---- */
   #htSo button[aria-pressed="true"] { background: #ffeb00; color: #000; font-weight: 700; }
@@ -225,9 +227,10 @@
   input[type=url], input[type=password], input[type=search] { width: 100%; font: inherit; font-size: 17px; padding: 12px; border-radius: 12px; border: 1px solid #444; background: #1c1c1e; color: #fff; margin-bottom: 8px; }
   #panelDich #timGoogle { display: block; text-align: center; margin-top: 4px; font-size: 19px; padding: 13px; border-color: #0a84ff; }
   #loiTim { font-size: 15px; color: #ffd24a; margin: 4px 0; }
-  #ketQuaTim { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
-  #ketQuaTim .kq, #ungVien .kq { text-align: left; font-size: 17px; min-height: 48px; }
-  #ketQuaTim .kq span, #ungVien .kq span { font-size: 14px; color: #aaa; }
+  #ketQuaTim, #lichSu { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+  #ketQuaTim .kq, #lichSu .kq, #ungVien .kq { text-align: left; font-size: 17px; min-height: 48px; }
+  #ketQuaTim .kq span, #lichSu .kq span, #ungVien .kq span { font-size: 14px; color: #aaa; }
+  .ls { display: flex; gap: 6px; } .ls .kq { flex: 1; min-width: 0; } .ls button:last-child { min-width: 48px; }
   .diemLuu { display: inline-flex; gap: 2px; }
   #choDan { z-index: 30; padding-top: calc(12px + env(safe-area-inset-top)); background: rgba(0,0,0,.93); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; text-align: center; }
   #loiDan { margin: 0; font-size: 18px; color: #ffd24a; min-height: 1.3em; }
@@ -281,7 +284,7 @@
     body.dan .hangBien { left: calc(144px + env(safe-area-inset-left)); }
     body.dan #cauDan { display: none; }
     body.dan #baoNoi { bottom: calc(var(--noi) + 136px); max-width: 40vw; }
-    #kc { font-size: min(7vw, 12vh); } #mui { width: min(11vw, 20vh); height: min(11vw, 20vh); } #tenDuong { font-size: min(3.4vw, 6.5vh); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    #kc { font-size: min(7vw, 12vh); } #mui { width: min(11vw, 20vh); height: min(11vw, 20vh); } #tenDuong { font-size: min(3.4vw, 6.5vh); }
     body:not(.chay):not(.dan) #toc { font-size: min(30vw, 36vh); }
     body:not(.chay):not(.dan) #bien { width: min(22vw, 30vh); font-size: min(10vw, 14vh); border-width: min(2vw, 3vh); }
     body:not(.chay):not(.dan) #batDau { padding: 10px; font-size: 22px; }
@@ -371,6 +374,7 @@
   <div id="ketQuaTim"></div>
   <div id="khungDiemLuu" hidden><h3>Điểm của tôi</h3><div id="diemLuu" class="hang"></div></div>
   <div class="hang" style="margin-top:12px"><button id="chonBanDo">📍 Chọn trên bản đồ</button></div>
+  <div id="lichSu"></div>
   <p class="ghiChu" style="margin-top:20px">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap">Sửa bản đồ</a> · tìm: Photon · tuyến: Valhalla (FOSSGIS)</p>
 </div>
 
@@ -399,6 +403,9 @@
   <div class="hang"><button id="xemChuyen">Xem chuyến đã ghi</button><button id="moHanhTrinh">🗺 Hành trình</button></div>
   <div id="tepXuat" role="status"></div>
   <div id="dsChuyen"></div>
+
+  <h3>Tìm kiếm</h3>
+  <div class="hang"><button id="xoaLS">Xóa lịch sử tìm kiếm</button></div>
 
   <h3>Bản đồ ngoại tuyến <button type="button" data-cn="ngoai-tuyen">ⓘ</button></h3>
   <div class="hang"><button id="luuNha">Lưu vùng quanh đây</button><button id="xoaBD">Xóa đã lưu</button></div>
@@ -459,6 +466,7 @@
     <li>Đường cấm xe máy: biển hiện <b>CẤM</b>.</li></ul></section>
   <section id="cn-dan-duong"><h3>Dẫn đường</h3><ol>
     <li><b>🧭 Dẫn đường</b> → gõ tên (không dấu cũng được), chọn Điểm của tôi, dán tọa độ, chọn trên bản đồ hoặc trên Google Maps.</li>
+    <li>Chạm ô tìm đang trống để chọn lại 20 điểm đến gần nhất; <b>✕</b> xóa từng dòng, ⚙ → <b>Xóa lịch sử tìm kiếm</b> xóa hết.</li>
     <li>Chọn 1 trong tối đa 3 tuyến (chạm thẻ hoặc đường xám) → <b>▶ Dẫn đường</b>.</li>
     <li>Đang dẫn: bản đồ toàn màn hình; <b>✕</b> góc dưới để dừng (tuyến vẫn giữ); <b>⚑</b> đánh dấu sự cố.</li>
     <li>Lệch quá 40 m trong 5 giây: đọc “Đang tìm đường mới”, hiện “Tuyến mới: +N phút”.</li>

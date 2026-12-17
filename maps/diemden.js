@@ -167,6 +167,20 @@ export function locDiemLuu(ds, q) {
   return tu.length ? ds.filter(d => tu.every(w => khongDau(d.ten).includes(w))) : [];
 }
 
+// 20 điểm đến gần nhất, mới nhất lên đầu; cùng chỗ (< 15 m) chỉ giữ 1 dòng. Chỉ lưu trong máy.
+export const TOI_DA_LICH_SU = 20;
+export function taoLichSu(kho, khoa = 'lichSuDen') {
+  const doc = () => { try { const a = JSON.parse(kho.doc(khoa)); return Array.isArray(a) ? a.filter(d => d?.ten && hopLe(d.lat, d.lon)) : []; } catch { return []; } };
+  const ghi = a => kho.ghi(khoa, JSON.stringify(a));
+  const khac = (ds, d) => ds.filter(x => kmGiua(x, d) >= 0.015);
+  return {
+    ds: doc,
+    them({ ten, lat, lon, dc, ganDung }) { if (ten && hopLe(lat, lon)) ghi([{ ten, lat, lon, dc, ganDung }, ...khac(doc(), { lat, lon })].slice(0, TOI_DA_LICH_SU)); },
+    xoa(d) { ghi(khac(doc(), d)); },
+    xoaHet() { ghi([]); },
+  };
+}
+
 // Điểm của tôi (Nhà, Công ty…): chỉ lưu trong máy. kho = {doc(k), ghi(k, v)}. Không bao giờ tự mất điểm cũ:
 // đầy, dữ liệu đang hỏng (chờ xem lại) hay máy không ghi được → trả false.
 export const TOI_DA_DIEM = 100;
