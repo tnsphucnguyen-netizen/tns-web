@@ -11,6 +11,9 @@ import { trangThai, taoChanDoan } from './chandoan.js';
 import { moCamNang, baoLoi, xoaHoanTac } from './camnang.js';
 import { taoBaoCao } from './baocao.js';
 import { docCamera, gopCamera, boCamera, cauCamera, taoCameraTu } from './camera.js';
+import { thongKe } from './doichieu.js';
+import { boManToi } from './tietkiem.js';
+import { taoLuuBanDo, oTuyen, oNha, oDuLieu, diemQuanh } from './ngoaituyen.js';
 
 const $ = id => document.getElementById(id);
 const tinhToc = taoBoTocDo(), canhBaoVuot = taoCanhBaoVuot();
@@ -62,6 +65,8 @@ const dd = taoDanDuong({
   $, banDo, ve, docLuu, ghiLuu,
   moLink: url => moLinkRutGon(url, gui.url, gui.ma),
   dongBaiTest: () => hienHC(false),
+  // bắt đầu dẫn đường: tải trước ô bản đồ dọc tuyến (nền, không chặn gì)
+  taiTruocTuyen: diem => { if (docLuu('tuLuuTuyen') !== '0') taiTruoc(oTuyen(diem), oDuLieu(diem)); },
   viTriGan: () => viTriCuoi, // vị trí cũ vẫn đủ để ưu tiên kết quả gần
   viTri: () => viTriCuoi && Date.now() - viTriCuoi.t < 30000 ? viTriCuoi : null,
   tags: theTaiDiem, gioiHanTai: the => gioiHan(the, caiDat.loaiXe, null),
@@ -211,6 +216,8 @@ $('batDau').addEventListener('click', () => {
   setInterval(ve, 500);
   setInterval(xaGhi, 5000);
   setInterval(chanDoan, 2000);
+  setInterval(xetToiMan, 2000);
+  setInterval(() => xetPin().catch(() => {}), 60000);
   $('danhDau').hidden = false;
   $('danDuong').hidden = false;
   guiNgay();
@@ -235,6 +242,46 @@ async function xaGhi() {
 }
 
 const gio = t => new Date(t).toLocaleTimeString('vi-VN');
+
+// ===== Tiết kiệm pin: dừng > 2 phút thì tối màn hình =====
+const toiMan = boManToi();
+const coBangMo = () => ['panelDich', 'panelCaiDat', 'panelCamNang', 'panelDoiChieu', 'choDan', 'khungHC', 'bangBien'].some(id => !$(id).hidden);
+function xetToiMan() {
+  const toi = caiDat.tuToi !== false && toiMan.capNhat(Date.now() - lucNhan < MAT_TIN_HIEU ? kmh : null) && !coBangMo();
+  $('manToi').hidden = !toi;
+}
+$('manToi').addEventListener('click', e => { e.stopPropagation(); toiMan.cham(); $('manToi').hidden = true; });
+document.addEventListener('pointerdown', e => { if (e.target.closest?.('#manToi') == null) toiMan.cham(); });
+let daBaoPin = false;
+async function xetPin() {
+  if (!navigator.getBattery || daBaoPin) return; // iPhone không cho đọc pin: bỏ qua
+  const p = await navigator.getBattery();
+  if (p.level < 0.2 && !p.charging) { daBaoPin = true; luc = ' · ⚠ pin dưới 20%, cắm sạc'; hienTTDen = Date.now() + 15000; }
+}
+
+// ===== Bản đồ ngoại tuyến =====
+const luuBanDo = taoLuuBanDo({ doc: docLuu, ghi: ghiLuu });
+const veDungLuong = () => { $('bdDung').textContent = `Đã lưu ${(luuBanDo.dung() / 1e6).toFixed(1).replace('.', ',')} / 150 MB`; };
+async function taiTruoc(dsO, duLieu, bao) {
+  if (!('caches' in window)) return bao?.('Máy không lưu được bản đồ.');
+  try {
+    const r = await luuBanDo.luu(dsO, duLieu);
+    bao?.(r.day ? 'Đã đầy 150 MB: xóa bớt rồi lưu lại.' : r.hong ? `Chưa lưu đủ: ${r.hong} ô lỗi (mạng yếu?), mới thêm ${r.moi}. Bấm lưu lại khi mạng tốt.` : `✓ Đã lưu thêm ${r.moi} ô bản đồ.`);
+  } catch { bao?.('Chưa lưu được (mất mạng?).'); }
+  veDungLuong();
+}
+$('luuNha').addEventListener('click', () => {
+  if (!viTriCuoi) return void ($('loiBD').textContent = 'Chưa có GPS.');
+  const { lat, lon } = viTriCuoi;
+  $('loiBD').textContent = 'Đang lưu…';
+  taiTruoc(oNha(lat, lon), oDuLieu(diemQuanh(lat, lon)), c => { $('loiBD').textContent = c; });
+});
+$('xoaBD').addEventListener('click', async () => { if (!confirm('Xóa bản đồ đã lưu trên máy?')) return; await luuBanDo.xoa(); veDungLuong(); $('loiBD').textContent = 'Đã xóa.'; });
+$('nutCaiDat').addEventListener('click', veDungLuong);
+$('tuLuuTuyen').checked = docLuu('tuLuuTuyen') !== '0';
+$('tuLuuTuyen').addEventListener('change', () => ghiLuu('tuLuuTuyen', $('tuLuuTuyen').checked ? '1' : '0'));
+$('tuToi').checked = caiDat.tuToi !== false;
+$('tuToi').addEventListener('change', () => { caiDat.tuToi = $('tuToi').checked; ghiLuu('caiDat', JSON.stringify({ ...caiDat, bien: 0 })); });
 
 // ===== Đối chiếu tốc độ =====
 const baoCao = taoBaoCao({
@@ -302,7 +349,14 @@ async function lietKe() {
       await kho.xoaChuyen(chuyen);
       await lietKe();
     }));
-    div.append(ten, hang);
+    // thống kê + xem lại trên bản đồ
+    const tk = thongKe(diem), so = document.createElement('p');
+    so.className = 'ghiChu';
+    if (diem.length > 1) {
+      so.textContent = `${(tk.quangDuong / 1000).toFixed(1).replace('.', ',')} km · ${Math.round(tk.thoiGian / 60000)} phút · TB ${Math.round(tk.tbDiChuyen)} · cao nhất ${tk.max ? Math.round(tk.max[9] ?? tk.max[3]) : '?'} km/h · vượt ${tk.soLanVuot} lần`;
+      hang.prepend(nut('Xem trên bản đồ', async () => { dongCaiDat(); await baoCao.mo({ tu: diem[0][0], den: diem.at(-1)[0] }); }));
+    }
+    div.append(ten, so, hang);
     ds.append(div);
   }
 }

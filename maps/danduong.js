@@ -10,7 +10,7 @@ export function taoDanDuong(P) {
   const tim = P.tim ?? taoTimKiem(), tinhTuyen = P.tinhTuyen ?? taoTinhTuyen();
   const luu = taoDiemLuu({ doc: P.docLuu, ghi: P.ghiLuu });
   const synth = window.speechSynthesis;
-  let hinhBuoc = null, che = 'nghi', den = null, tuyen = null, dan = null, lan = 0, phien = 0, lanTim = 0, tinhLai = false, canhCao = false, daToi = false, loiGiu = '', tuBam = null, cu = null, canhTuyen = '', dangHoi = false, choGps = false, lanDan = 0, cacTuyen = [], giuBaoDen = 0, tatTieng = P.docLuu('danTiengTat') === '1', hetGio = null;
+  let conGiay = null, hinhBuoc = null, che = 'nghi', den = null, tuyen = null, dan = null, lan = 0, phien = 0, lanTim = 0, tinhLai = false, canhCao = false, daToi = false, loiGiu = '', tuBam = null, cu = null, canhTuyen = '', dangHoi = false, choGps = false, lanDan = 0, cacTuyen = [], giuBaoDen = 0, tatTieng = P.docLuu('danTiengTat') === '1', hetGio = null;
 
   const hien = (id, bat) => { $(id).hidden = !bat; };
   const chu = (id, c) => { $(id).textContent = c; };
@@ -38,6 +38,7 @@ export function taoDanDuong(P) {
     clearTimeout(tuBam);
     if (c !== 'xem') choGps = false;
     hien('dSua', c === 'xem' && !!den?.ganDung);
+    hien('dGui', c === 'dan' || c === 'giu');
     if (c !== 'xem') { banDo.vePhu([]); hien('cacTuyen', false); }
     hien('moGoogle', c === 'xem' && !!den); hien('nhacGoogle', c === 'xem' && !!den);
     document.body.classList.toggle('dan', c === 'dan');
@@ -276,6 +277,14 @@ export function taoDanDuong(P) {
     if (den) luuVaoDiem(den.lat, den.lon, /^(Tọa độ|Điểm trên bản đồ|Điểm từ Google Maps)/.test(den.ten) ? tim.tenDuong?.(den.lat, den.lon) : den.ten);
   });
 
+  // ---- gửi "đang tới": người dùng tự chọn Zalo / tin nhắn trong bảng Chia sẻ ----
+  $('dGui').addEventListener('click', () => {
+    const v = viTri() ?? P.viTriGan?.();
+    const chuGui = `Đang tới${conGiay == null ? '' : `, còn khoảng ${dinhDangTg(conGiay)}`}.${v ? ` Vị trí hiện tại: https://www.google.com/maps?q=${v.lat.toFixed(6)},${v.lon.toFixed(6)}` : ''}`;
+    if (navigator.share) navigator.share({ text: chuGui }).catch(() => {});
+    else prompt('Chép rồi gửi:', chuGui);
+  });
+
   // ---- dẫn đường ----
   const ghi = (su, c = {}) => ghiMoc({ loai: 'dan_duong', su, den: den && { lat: den.lat, lon: den.lon, ten: den.ten }, ...c });
   function batDan(su) {
@@ -289,13 +298,14 @@ export function taoDanDuong(P) {
     chu('canhDan', ''); hien('canhDan', false);
     nhoTuyen();
     ghi(su, { tuyen: maHoaDuong(tuyen.diem), dai: tuyen.dai, tg: tuyen.tg });
+    P.taiTruocTuyen?.(tuyen.diem);
     const v = viTri();
     if (v) capNhatViTri(v);
   }
   $('dBatDau').addEventListener('click', () => {
     if (!tuyen) return;
     if (che === 'giu') { dan.tiepTuc(); return batDan('tiep_tuc'); }
-    dan = taoDan(tuyen); daToi = false;
+    dan = taoDan(tuyen); daToi = false; conGiay = null;
     batDan('bat_dau');
   });
   // Dừng dẫn ≠ xóa tuyến: tuyến vẫn vẽ, chỉ thôi đọc giọng và thôi tự tính lại
@@ -337,6 +347,7 @@ export function taoDanDuong(P) {
     try {
       const moi = await tinhTuyen({ lat: v.lat, lon: v.lon, huong: v.huong }, den);
       if (p !== phien || che !== 'giu') return;
+      conGiay = null; P.taiTruocTuyen?.(moi.diem);
       tuyen = moi; dan = taoDan(moi, THAM_SO, { khongNoiDau: true }); daToi = false; canhTuyen = canhGoc();
       banDo.veTuyen(moi.diem, den); nhoTuyen();
       ghi('tinh_lai', { tuyen: maHoaDuong(moi.diem), dai: moi.dai, tg: moi.tg });
@@ -368,6 +379,7 @@ export function taoDanDuong(P) {
       noi('Đang tìm đường mới');
       const moi = await tinhTuyen({ lat: v.lat, lon: v.lon, huong: v.huong }, den);
       if (che !== 'dan' || p !== phien) return; // phiên dẫn đường đã dừng/đổi trong lúc chờ
+      conGiay = null; P.taiTruocTuyen?.(moi.diem);
       tuyen = moi; dan = taoDan(moi, THAM_SO, { khongNoiDau: true, lanTinhLai: t }); canhCao = false; canhTuyen = canhGoc();
       banDo.veTuyen(moi.diem, den); nhoTuyen();
       const them = Math.round((moi.tg - conCu) / 60);
@@ -386,6 +398,7 @@ export function taoDanDuong(P) {
     if (choGps && che === 'xem') return chonDich(den);
     if ((che !== 'dan' && che !== 'giu') || !dan) return;
     const r = dan.capNhat(v);
+    conGiay = r.conTg;
     if (r.nhac.some(n => n.khoa === 'toi')) { daToi = true; quenTuyen(); ghi('toi'); }
     if (che === 'giu') return veGiu(r); // không đọc giọng, không tự tính lại
     // chỉ là hình tĩnh của app + số lối ra; vẽ lại khi đổi bước
@@ -410,7 +423,7 @@ export function taoDanDuong(P) {
     const n = JSON.parse(P.docLuu('tuyenGiu'));
     const diem = giaiMaDuong(n.tuyen.diem);
     if (diem.length > 1 && n.tuyen.buoc.length && n.den) {
-      den = n.den; tuyen = { ...n.tuyen, diem }; dan = taoDan(tuyen); canhTuyen = canhGoc();
+      conGiay = null; den = n.den; tuyen = { ...n.tuyen, diem }; dan = taoDan(tuyen); canhTuyen = canhGoc();
       banDo.veTuyen(diem, den);
       datChe('giu'); nutBanDo();
       thanh(`Tuyến đang giữ: ${den.ten}`, canhTuyen);

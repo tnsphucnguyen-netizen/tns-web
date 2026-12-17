@@ -69,16 +69,19 @@ function veDuong(c, x, y, w, h, ds, chon) {
 }
 
 export function taoBaoCao(P) {
-  let tat = [], moc = [], ds = [], tu = 0, den = 0, chon = null, lan = 0, tep = null, map = null, mapHong = false, xTheoT = null, chieuTay = null, dangTaoMap = null;
+  let tat = [], moc = [], ds = [], tu = 0, den = 0, chon = null, lan = 0, tep = null, xemLai = false, map = null, mapHong = false, xTheoT = null, chieuTay = null, dangTaoMap = null;
 
-  async function mo() {
+  // khoang: {tu, den} = xem lại 1 chuyến (không tạo mốc "bấm đối chiếu"); bỏ trống = 10 phút gần nhất
+  async function mo(khoang) {
     const luc = Date.now();
+    xemLai = !!khoang;
     $('panelDoiChieu').hidden = false;
     $('bcTom').textContent = 'Đang đọc hộp đen…';
     ['bcThan', 'bcNut'].forEach(id => { $(id).hidden = true; });
-    await P.ghiDungXe(luc);
+    if (!khoang) await P.ghiDungXe(luc);
     ({ diem: tat, moc } = await P.docDiem());
     if (!tat.length) { $('bcTom').textContent = 'Chưa có dữ liệu: app chưa ghi chuyến nào trên máy này.'; return; }
+    if (khoang) return datKhoang(khoang.tu, khoang.den);
     const cuoi = P.dangChay() ? luc : tat.at(-1)[0];
     datKhoang(cuoi - 600000, cuoi);
   }
@@ -213,7 +216,7 @@ export function taoBaoCao(P) {
     hien('bcNut', true);
     $('bcMa').textContent = `Mã kiểm CSV (SHA-256): ${ma}`;
     // đẩy ngay 1 bản lên Drive của chủ máy (nếu đã cấu hình) để có bản lưu ngoài điện thoại
-    const gui = P.gui();
+    const gui = xemLai ? null : P.gui(); // xem lại chuyến thì không tự gửi đi
     if (!gui) { $('bcTrangThai').textContent = ''; return; }
     $('bcTrangThai').textContent = 'Đang lưu 1 bản lên Drive…';
     try { await gui({ ten: `${ten}.csv`, csv }); if (toi === lan) $('bcTrangThai').textContent = '✓ Đã lưu 1 bản lên Drive của bạn.'; }

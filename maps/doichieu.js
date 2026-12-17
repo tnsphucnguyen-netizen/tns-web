@@ -52,3 +52,22 @@ export function chonTrenBanDo(trong, tatCa, lat, lon) {
   const a = ganNhat(trong, lat, lon);
   return a && met(a, lat, lon) <= 60 ? a : ganNhat(tatCa, lat, lon);
 }
+
+// thống kê 1 chuyến: quãng đường chỉ cộng lúc đang lăn bánh (đứng yên GPS rung), bỏ đoạn mất dữ liệu
+export function thongKe(ds) {
+  let met_ = 0, chay = 0, lan = 0, tuVuot = null, daDem = false, duoiTu = null, tot = null;
+  for (let i = 0; i < ds.length; i++) {
+    const d = ds[i], p = ds[i - 1];
+    if (p && d[0] - p[0] > HO) { tuVuot = duoiTu = tot = null; daDem = false; }
+    // vị trí kém (> 30 m) thì bỏ qua, nối thẳng từ điểm tốt trước đó
+    if (!(d[5] > 30)) {
+      if (tot && d[0] - tot[0] <= HO && (tocDo(d) ?? d[3] ?? d[4] ?? 0) > 3) { met_ += met(tot, d[1], d[2]); chay += d[0] - tot[0]; }
+      tot = d;
+    }
+    if (tocDo(d) == null) continue; // không biết tốc độ thì không coi là hết vượt
+    if (laVuot(d)) { duoiTu = null; tuVuot ??= d[0]; if (!daDem && d[0] - tuVuot >= 2000) { lan++; daDem = true; } }
+    else if (!daDem) tuVuot = null;
+    else { duoiTu ??= d[0]; if (d[0] - duoiTu >= 5000) { tuVuot = duoiTu = null; daDem = false; } }
+  }
+  return { quangDuong: met_, thoiGian: ds.length ? ds.at(-1)[0] - ds[0][0] : 0, tbDiChuyen: chay ? met_ / chay * 3600 : 0, max: tomTat(ds).max, soLanVuot: lan };
+}

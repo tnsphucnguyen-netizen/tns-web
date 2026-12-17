@@ -130,7 +130,7 @@
     padding: 6px calc(10px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(10px + env(safe-area-inset-left)); display: flex; align-items: center; gap: 10px; }
   body.dan #tomTat, body.dan #canhBao, body.dan #cacTuyen, body.dan #nhacGoogle { display: none; }
   body.dan #etaDan { display: block; flex: 1; margin: 0; font-size: 20px; font-weight: 700; text-align: left; order: 2; }
-  body.dan #thanhDan .hang { order: 1; flex: none; }
+  body.dan #thanhDan .hang { order: 1; flex: none; flex-wrap: nowrap; }
   body.dan #dHuy { width: 46px; min-width: 46px; height: 46px; border-radius: 50%; padding: 0; font-size: 20px; }
   body.dan .nut { position: absolute; z-index: 4; right: calc(8px + env(safe-area-inset-right)); bottom: calc(var(--noi) + 22px); width: auto; align-items: flex-end; } /* chừa dòng ghi công */
   body.dan .nut .hang, body.dan #batDau { display: none; }
@@ -175,6 +175,12 @@
   #nutBien { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   #nutBien button { min-height: 54px; font-size: 24px; font-weight: 800; }
   #nutBien .rong { grid-column: 1 / -1; font-size: 19px; }
+
+  /* ---- tối màn khi dừng ---- */
+  #manToi { position: fixed; inset: 0; z-index: 50; background: #000; display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+  #manToi span { color: #333; font-size: 15px; }
+  body.dan #dGui { width: 46px; min-width: 46px; height: 46px; border-radius: 50%; padding: 0; font-size: 0; }
+  body.dan #dGui::before { content: "📤"; font-size: 20px; }
 
   /* ---- đối chiếu tốc độ ---- */
   #bcTom p { margin: 2px 0; }
@@ -288,7 +294,7 @@
     <p id="tomTat" role="status"></p><p id="canhBao" hidden></p>
     <div id="cacTuyen" role="group" aria-label="Chọn tuyến" hidden></div>
     <p id="etaDan" role="status"></p>
-    <div class="hang"><button id="dBatDau" hidden>▶ Dẫn đường</button><button id="dTinhLai" hidden>↻ Tính lại</button><button id="dSua" hidden>📍 Chỉnh ghim</button><button id="dChon" hidden>✔ Chọn điểm giữa</button><button id="dLuu" hidden>☆ Lưu điểm</button><button id="dHuy">Hủy</button><a id="moGoogle" class="nutPhu" target="_blank" rel="noopener" hidden>Mở bằng Google Maps</a></div>
+    <div class="hang"><button id="dBatDau" hidden>▶ Dẫn đường</button><button id="dTinhLai" hidden>↻ Tính lại</button><button id="dSua" hidden>📍 Chỉnh ghim</button><button id="dChon" hidden>✔ Chọn điểm giữa</button><button id="dGui" hidden aria-label="Gửi đang tới">📤 Gửi “đang tới”</button><button id="dLuu" hidden>☆ Lưu điểm</button><button id="dHuy">Hủy</button><a id="moGoogle" class="nutPhu" target="_blank" rel="noopener" hidden>Mở bằng Google Maps</a></div>
     <p id="nhacGoogle" class="ghiChu" hidden>Mở Google Maps: TNS Maps tạm ngừng đo tốc độ và hộp đen</p>
   </div>
   <div class="nut">
@@ -317,6 +323,8 @@
     <p class="ghiChu">Số liệu GPS từ điện thoại, mang tính tham khảo, không phải thiết bị đo được kiểm định.</p>
   </div>
 </div>
+
+<div id="manToi" hidden role="button" aria-label="Chạm để sáng"><span>Chạm để sáng</span></div>
 
 <div id="bangBien" hidden role="dialog" aria-label="Biển tốc độ">
   <div class="dauBien"><b>Biển ngoài đường ghi</b><button id="dongBien" aria-label="Đóng">✕</button></div>
@@ -354,6 +362,11 @@
   <h3>Camera tốc độ <button type="button" data-cn="camera">ⓘ</button></h3>
   <div id="dsCam"></div>
   <label><input id="docGiong" type="checkbox"> Đọc giọng (chỉ đường, camera, vượt tốc)</label>
+  <h3>Bản đồ ngoại tuyến <button type="button" data-cn="ngoai-tuyen">ⓘ</button></h3>
+  <div class="hang"><button id="luuNha">Lưu vùng quanh đây</button><button id="xoaBD">Xóa đã lưu</button></div>
+  <label><input id="tuLuuTuyen" type="checkbox"> Tự lưu bản đồ dọc tuyến khi dẫn (tốn 4G)</label>
+  <p id="bdDung" class="ghiChu"></p><p id="loiBD" role="status" class="ghiChu"></p>
+  <label><input id="tuToi" type="checkbox"> Dừng quá 2 phút thì tối màn hình</label>
   <h3>Xe và đường</h3>
   <p><select id="loaiXe" aria-label="Loại xe"><option value="moto">Xe máy trên 50 cc</option><option value="ganmay">Xe gắn máy ≤ 50 cc / điện nhỏ</option></select></p>
   <p><select id="khuVuc" aria-label="Khu vực"><option value="trong">Trong khu đông dân cư</option><option value="ngoai">Ngoài khu đông dân cư</option></select></p>
@@ -382,7 +395,7 @@
   <div class="dauBang"><h2>ⓘ Cẩm nang</h2><button id="dongCamNang" aria-label="Đóng">✕</button></div>
   <div id="mucLuc">
     <button data-cn="bat-dau">Bắt đầu</button><button data-cn="toc-do">Tốc độ</button><button data-cn="bien">Biển báo</button><button data-cn="dan-duong">Dẫn đường</button>
-    <button data-cn="google">Dán link Google Maps</button><button data-cn="camera">Camera</button><button data-cn="dung-xe">Khi bị dừng xe</button><button data-cn="hop-den">Hộp đen</button><button data-cn="bai-test">Bài test</button><button data-cn="gui">Gửi hộp đen</button><button data-cn="lac">Lắc hoàn tác</button><button data-cn="cap-nhat">Cập nhật app</button><button data-cn="rieng-tu">Riêng tư</button>
+    <button data-cn="google">Dán link Google Maps</button><button data-cn="camera">Camera</button><button data-cn="ngoai-tuyen">Ngoại tuyến &amp; pin</button><button data-cn="dung-xe">Khi bị dừng xe</button><button data-cn="hop-den">Hộp đen</button><button data-cn="bai-test">Bài test</button><button data-cn="gui">Gửi hộp đen</button><button data-cn="lac">Lắc hoàn tác</button><button data-cn="cap-nhat">Cập nhật app</button><button data-cn="rieng-tu">Riêng tư</button>
   </div>
   <section id="cn-bat-dau"><h3>Bắt đầu</h3><ol>
     <li>Mở trang app bằng Safari → Chia sẻ → <b>Thêm vào MH chính</b>.</li>
@@ -420,6 +433,11 @@
       <text x="206" y="46" font-size="20">›</text>
       <rect x="216" y="22" width="80" height="40" rx="10" fill="#0a84ff"/><text x="256" y="47">⧉ Chép</text><text x="256" y="96">3. Sao chép</text>
     </svg></section>
+  <section id="cn-ngoai-tuyen"><h3>Ngoại tuyến, pin, gửi “đang tới”</h3><ul>
+    <li>Bắt đầu dẫn đường thì app tự lưu bản đồ dọc tuyến (tắt được trong ⚙ nếu tiếc 4G); ⚙ → <b>Lưu vùng quanh đây</b> để lưu vùng nhà (bán kính 4 km). Tối đa 150 MB, có nút xóa.</li>
+    <li>Mất mạng: vẫn thấy bản đồ đã lưu, tốc độ, giới hạn và tuyến đang đi. Tính tuyến mới thì cần mạng.</li>
+    <li>Dừng quá 2 phút: màn hình tối (GPS và hộp đen vẫn chạy), chạm để sáng; chạy lại tự sáng. Tắt được trong ⚙.</li>
+    <li>Đang dẫn: <b>📤</b> gửi “Đang tới, còn X phút” kèm vị trí qua Zalo hay tin nhắn (bạn tự chọn).</li></ul></section>
   <section id="cn-camera"><h3>Camera tốc độ và vượt tốc</h3><ul>
     <li>Cách camera 500 m phía trước: hiện “📷 … m” cạnh biển và đọc “Phía trước có camera, giới hạn N”.</li>
     <li>N là mức thấp hơn giữa camera và đoạn đang đi. Đường cong có thể báo muộn.</li>
