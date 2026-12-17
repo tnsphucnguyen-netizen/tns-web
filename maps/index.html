@@ -98,8 +98,15 @@
   #thanhDan .hang:has(#moGoogle:not([hidden])) > [hidden] { display: none; }
   #dBatDau { background: #0a7a2f; border: 0; font-weight: 700; }
   #dChon { background: #0a84ff; border: 0; font-weight: 700; }
-  #panelDich #timGoogle { display: block; text-align: center; }
-  #panelDich #timGoogle[hidden] { display: none; }
+  #panelDich #timGoogle { display: block; text-align: center; margin-top: 8px; font-size: 19px; padding: 13px; border-color: #0a84ff; }
+  #choDan { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.93); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; overflow: auto; text-align: center;
+    padding: calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom)); }
+  #choDan[hidden] { display: none; }
+  #choDan p { margin: 0; font-size: 18px; color: #ffd24a; min-height: 1.3em; }
+  #danDiem { font-size: 24px; font-weight: 800; background: #0a84ff; border: 0; border-radius: 16px; padding: 26px 18px; width: min(100%, 440px); flex: none; }
+  #anhDan { width: min(100%, 300px); flex: none; } #anhDan svg { width: 100%; display: block; }
+  #anhDan[hidden] { display: none; }
+  #boDan { min-width: 140px; min-height: 48px; flex: none; }
   #panelDich { position: fixed; inset: 0; z-index: 20; background: #000; overflow-y: auto; padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); }
   #panelDich[hidden] { display: none; }
   #panelDich .dauKhung { display: flex; justify-content: space-between; align-items: center; }
@@ -195,12 +202,24 @@
   <div class="dauKhung"><h2>Đi đâu?</h2><button id="dongDich" aria-label="Đóng">✕</button></div>
   <input id="oTim" type="search" placeholder="Tìm địa điểm, dán link Google Maps hoặc tọa độ" aria-label="Tìm điểm đến" autocomplete="off" autocapitalize="off" enterkeyhint="search">
   <p id="loiTim" class="ghiChu" role="status"></p>
+  <a id="timGoogle" class="nutPhu" target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&amp;map_action=map">🗺 Chọn trên Google Maps</a>
+  <p id="nhacTim" class="ghiChu">Trong Google Maps: bấm (hoặc giữ) điểm → Chia sẻ → Sao chép liên kết → quay về TNS MAPS → Dán.</p>
   <div id="ketQuaTim"></div>
-  <a id="timGoogle" class="nutPhu" target="_blank" rel="noopener" hidden>Tìm trên Google Maps</a>
-  <p id="nhacTim" class="ghiChu" hidden>Tìm xong bấm Chia sẻ → Sao chép liên kết → quay lại dán vào đây. Nếu link không có tọa độ: giữ tay đúng chỗ đó để thả ghim, chạm dãy số tọa độ để chép rồi dán.</p>
   <div id="khungDiemLuu" hidden><p class="ghiChu">Điểm của tôi</p><div id="diemLuu" class="hang"></div></div>
   <div class="hang"><button id="chonBanDo">📍 Chọn trên bản đồ</button></div>
   <p class="ghiChu">Chỉ chữ bạn gõ (kèm vị trí hiện tại để ưu tiên chỗ gần) gửi tới Photon (komoot); điểm đi và điểm đến gửi tới máy tính tuyến Valhalla của FOSSGIS; link rút gọn Google Maps gửi tới Apps Script của chính bạn để mở. “Điểm của tôi” chỉ nằm trên máy này. Dịch vụ miễn phí, có thể chậm hoặc ngừng. Dữ liệu © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap">Sửa bản đồ</a>.</p>
+</div>
+
+<div id="choDan" hidden role="dialog" aria-label="Dán điểm từ Google Maps">
+  <button id="danDiem">📋 Dán điểm từ Google Maps</button>
+  <p id="loiDan" role="status"></p>
+  <div id="anhDan" hidden><svg viewBox="0 0 300 120" role="img" aria-label="Trong Google Maps: bấm Chia sẻ rồi Sao chép liên kết" fill="#fff" font-size="15" text-anchor="middle">
+    <rect x="6" y="8" width="130" height="44" rx="22" fill="none" stroke="#666"/><text x="71" y="35">➤ Chỉ đường</text>
+    <rect x="156" y="8" width="138" height="44" rx="22" fill="#0a84ff"/><text x="225" y="35">⇪ Chia sẻ</text>
+    <text x="225" y="72" font-size="18">↓</text>
+    <rect x="60" y="80" width="234" height="34" rx="10" fill="#0a84ff"/><text x="177" y="102">⧉ Sao chép liên kết</text>
+  </svg></div>
+  <button id="boDan">Bỏ</button>
 </div>
 
 <section>
