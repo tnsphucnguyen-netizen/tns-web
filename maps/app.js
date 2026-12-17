@@ -9,6 +9,7 @@ import { taoBoKhop, taoBoNapO, THAM_SO as KHOP } from './khop.js';
 import { taoDanDuong } from './danduong.js';
 import { trangThai, taoChanDoan } from './chandoan.js';
 import { moCamNang, baoLoi, xoaHoanTac } from './camnang.js';
+import { taoBaoCao } from './baocao.js';
 
 const $ = id => document.getElementById(id);
 const tinhToc = taoBoTocDo(), canhBaoVuot = taoCanhBaoVuot();
@@ -202,6 +203,26 @@ async function xaGhi() {
 }
 
 const gio = t => new Date(t).toLocaleTimeString('vi-VN');
+
+// ===== Đối chiếu tốc độ =====
+const baoCao = taoBaoCao({
+  dangChay: () => dangChay,
+  docDiem: async () => {
+    await xaGhi();
+    const lo = await kho.tatCaLo(), moc = await kho.tatCaMoc();
+    return { diem: lo.flatMap(l => l.diem).sort((a, b) => a[0] - b[0]), moc };
+  },
+  // mốc "bấm đối chiếu" trong hộp đen (chưa chạy thì gắn vào chuyến gần nhất nếu có)
+  ghiDungXe: async t => {
+    try {
+      await sanSang;
+      const chuyen = mayGhi?.chuyen ?? (await kho.loCuoi())?.chuyen;
+      if (chuyen != null) { lucMocCuoi = Math.max(t, lucMocCuoi + 1); await kho.luuMoc({ t: lucMocCuoi, chuyen, loai: 'dung_xe' }); }
+    } catch (e) { console.error(e); }
+  },
+  gui: () => URL_HOP_LE.test(gui.url) && gui.ma ? taoGui(gui.url, gui.ma) : null,
+});
+$('doiChieu').addEventListener('click', () => baoCao.mo().catch(e => { $('bcTom').textContent = 'Không đọc được hộp đen: ' + e.message; }));
 
 $('danhDau').addEventListener('click', async () => {
   const t = Date.now();

@@ -4,6 +4,13 @@ const THU_VIEN = './vendor/';
 
 const nap = the => new Promise((xong, loi) => { the.onload = xong; the.onerror = () => { the.remove(); loi(new Error('thư viện')); }; document.head.append(the); });
 
+export async function napThuVien() {
+  const viec = [];
+  if (!document.querySelector('link[href$="maplibre-gl.css"]')) viec.push(nap(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: THU_VIEN + 'maplibre-gl.css' })));
+  if (!window.maplibregl) viec.push(nap(Object.assign(document.createElement('script'), { src: THU_VIEN + 'maplibre-gl.js' })));
+  await Promise.all(viec);
+}
+
 export function taoBanDo(khung, o) {
   let map = null, dangNap = false, viTri = null, huong = 0, lanThu = -Infinity;
   let tuyen = null, den = null, theo = true, dan = false, bamGiu = null, baoTheo = () => {}, baoCham = () => {};
@@ -47,10 +54,7 @@ export function taoBanDo(khung, o) {
     dangNap = true;
     bao('Đang tải bản đồ…');
     try {
-      const viec = [];
-      if (!document.querySelector('link[href$="maplibre-gl.css"]')) viec.push(nap(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: THU_VIEN + 'maplibre-gl.css' })));
-      if (!window.maplibregl) viec.push(nap(Object.assign(document.createElement('script'), { src: THU_VIEN + 'maplibre-gl.js' })));
-      await Promise.all(viec);
+      await napThuVien();
       // interactive để chọn điểm được; ngoài lúc chọn, CSS chặn chạm vào bản đồ (#khungBanDo.chon)
       const m = map = new window.maplibregl.Map({ container: o, style: kieu(), center: viTri, zoom: dan ? 17 : 16, bearing: huong, pitch: dan ? 50 : 0,
         interactive: true, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: false } });
