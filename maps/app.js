@@ -10,6 +10,7 @@ import { taoDanDuong } from './danduong.js';
 import { trangThai, taoChanDoan } from './chandoan.js';
 import { moCamNang, baoLoi, xoaHoanTac } from './camnang.js';
 import { taoBaoCao } from './baocao.js';
+import { docCamera, gopCamera, boCamera, cauCamera, taoCameraTu } from './camera.js';
 
 const $ = id => document.getElementById(id);
 const tinhToc = taoBoTocDo(), canhBaoVuot = taoCanhBaoVuot();
@@ -18,7 +19,7 @@ let kmh = null, lucNhan = 0, saiSo = null, loiGps = '', mucLoiGps = null, loiGps
 const caiDat = { bien: 0, loaiXe: 'moto', khuVuc: 'trong', loaiDuong: 'B' };
 try { Object.assign(caiDat, JSON.parse(docLuu('caiDat'))); } catch { /* chưa lưu */ }
 delete caiDat.heSo; // bản cũ từng cho nhân hệ số vào số lớn; nay số lớn luôn là tốc độ thật
-let mayGhi = null, choGhi = [], loiLuu = '', luc = '', hienTTDen = 0, sanSang = null;
+let lucDocVuot = 0, camPhia = null, mayGhi = null, choGhi = [], loiLuu = '', luc = '', hienTTDen = 0, sanSang = null;
 let moXe = null; // mô hình đồng hồ xe từ bài test (null = chưa đủ 2 mốc đạt); khai báo sớm vì ve() dùng
 // tự gửi hộp đen (giai đoạn thử): cấu hình do tác giả tự nhập, không có sẵn trong mã
 const gui = { bat: false, url: '', ma: '', gon: '', daGui: {}, dang: false, lan: 0 };
@@ -81,6 +82,30 @@ const chanDoan = taoChanDoan(
   chu => ghiMoc({ loai: 'chan_doan', chu }),
 );
 
+// camera: dữ liệu OSM đóng gói sẵn (chạy được khi mất mạng) + điểm người dùng thêm
+let camOSM = [];
+const camTu = taoCameraTu({ doc: docLuu, ghi: ghiLuu });
+const xetCam = boCamera();
+fetch('camera.json').then(r => r.json()).then(j => { camOSM = docCamera(j); }).catch(() => {});
+function capNhatCamera(v) {
+  camPhia = xetCam(v, gopCamera(camOSM.concat(camTu.ds())));
+  if (!camPhia) return;
+  // giới hạn camera trong OSM thường là mức của ô tô: xe máy lấy mức thấp hơn giữa camera và đoạn đang đi
+  const gh = tinhGioiHan();
+  camPhia.gh = camPhia.cam.kmh && gh.kmh ? Math.min(camPhia.cam.kmh, gh.kmh) : camPhia.cam.kmh;
+  if (!camPhia.doc) return;
+  const v2 = Math.round(kmh ?? 0), vuaDoc = Date.now() - lucDocVuot < 8000; // vừa đọc "Đang N…" thì không đọc lại
+  dd.noi(cauCamera({ kmh: camPhia.gh }, vuaDoc ? 0 : v2), true);
+  if (!vuaDoc && camPhia.gh && v2 > camPhia.gh) lucDocVuot = Date.now();
+}
+function veCamera(thuc) {
+  const o = document.getElementById('baoCam'), con = camPhia && Date.now() - lucNhan < MAT_TIN_HIEU;
+  o.hidden = !con;
+  if (!con) return;
+  o.textContent = `📷 ${Math.max(0, Math.round(camPhia.met / 10) * 10)} m${camPhia.gh ? ` · ${camPhia.gh}` : ''}`;
+  o.classList.toggle('vuot', !!camPhia.gh && thuc > camPhia.gh);
+}
+
 function docLuu(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function ghiLuu(k, v) { try { localStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } }
 
@@ -110,11 +135,15 @@ function ve() {
   const gh = tinhGioiHan();
   $('bien').textContent = gh.cam ? 'CẤM' : gh.kmh;
   const ten = duong && (duong.the.name ?? duong.the.ref);
-  $('nguon').textContent = (gh.cam ? gh.lyDo : caiDat.bien ? 'theo biển bạn chọn' : gh.nguon === 'bien' ? 'theo biển trên bản đồ' : 'ước tính theo luật') + (ten ? ` · ${ten}` : '');
+  const nguon = caiDat.bien ? 'biển bạn chọn' : gh.nguon === 'bien' ? 'biển' : 'ước tính';
+  $('nguon').textContent = (gh.cam ? gh.lyDo : nguon) + (ten ? ` · ${ten}` : '');
+  $('nguonNgan').textContent = gh.cam ? '' : nguon;
+  veCamera(thuc);
   // cấm thì chỉ báo chữ, không bíp: đường gom sát cao tốc chưa có trong dữ liệu dễ khớp nhầm
   const vuot = canhBaoVuot(thuc !== null && !gh.cam && thuc > gh.kmh, Date.now()); // chỉ báo khi vượt liên tục ≥ 2 s
   document.body.classList.toggle('vuot', vuot);
   if (vuot && Date.now() - tiengBip >= 1900) { tiengBip = Date.now(); bip(); }
+  if (vuot && Date.now() - lucDocVuot >= 20000) { lucDocVuot = Date.now(); dd.noi(`Đang ${thuc}, giới hạn ${gh.kmh}`, true); }
   for (const b of $('nutBien').children) b.classList.toggle('chon', Number(b.dataset.v) === caiDat.bien);
   if (dangChay) {
     $('trangThai').textContent = (!moi ? 'Đang chờ GPS…' : `GPS ±${Math.round(saiSo)} m` + (giuSang ? ' · giữ sáng' : ' · CHƯA giữ sáng được'));
@@ -155,6 +184,7 @@ function nhanViTri(pos) {
   if (!r.boQua) {
     viTriCuoi = { lat, lon, saiSo, t: Date.now(), huong: heading != null && heading >= 0 && r.kmh >= 8 ? heading : null };
     try { banDo(lat, lon, heading, r.kmh); } catch (e) { console.error(e); }
+    try { capNhatCamera(viTriCuoi); } catch (e) { console.error(e); }
     try { dd.capNhatViTri(viTriCuoi); } catch (e) { console.error(e); }
   }
   ve();
@@ -170,6 +200,8 @@ $('batDau').addEventListener('click', () => {
   // nhạc chuông gạt im lặng vẫn phải nghe được cảnh báo
   if (navigator.audioSession) navigator.audioSession.type = 'playback';
   if (AC) { amThanh = new AC(); amThanh.resume(); bip(); }
+  // iOS chỉ cho đọc giọng sau một lần speak() ngay trong cú chạm: mở khóa bằng câu rỗng, âm lượng 0
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch { /* máy không có giọng đọc */ }
   xinGiuSang().then(ve);
   xoaHoanTac();
   if (!navigator.geolocation) loiGps = 'Máy không hỗ trợ định vị.';
@@ -323,6 +355,25 @@ let henBien = null;
 const dongBien = () => { clearTimeout(henBien); $('bangBien').hidden = true; };
 const moBien = () => { $('panelCaiDat').hidden = true; $('bangBien').hidden = false; clearTimeout(henBien); henBien = setTimeout(dongBien, 10000); };
 $('bien').addEventListener('click', moBien);
+$('themCam').addEventListener('click', () => {
+  const v = viTriCuoi && Date.now() - viTriCuoi.t < 30000 ? viTriCuoi : null;
+  if (!v) return void ($('loiCam').textContent = 'Chưa có GPS.');
+  const gh = tinhGioiHan();
+  const ok = camTu.them({ lat: v.lat, lon: v.lon, kmh: gh.cam ? null : gh.kmh, huong: v.huong });
+  $('loiCam').textContent = ok ? '✓ Đã lưu camera ở đây.' : 'Không lưu được (bộ nhớ máy đầy?).';
+  setTimeout(() => { $('loiCam').textContent = ''; dongBien(); }, 1500);
+});
+function veDsCam() {
+  const o = $('dsCam'); o.textContent = '';
+  camTu.ds().forEach((c, i) => {
+    const d = document.createElement('div'); d.className = 'hang';
+    const s = document.createElement('span'); s.textContent = `📷 ${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}${c.kmh ? ` · ${c.kmh}` : ''}`;
+    d.append(s, nut('Xóa', async () => { camTu.xoa(i); veDsCam(); }));
+    o.append(d);
+  });
+}
+$('nutCaiDat').addEventListener('click', () => { veDsCam(); $('docGiong').checked = !dd.tiengTat(); });
+$('docGiong').addEventListener('change', () => dd.datTieng(!$('docGiong').checked));
 $('moBien').addEventListener('click', moBien);
 $('dongBien').addEventListener('click', dongBien);
 $('dongCaiDat').addEventListener('click', dongCaiDat);

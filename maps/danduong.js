@@ -17,17 +17,19 @@ export function taoDanDuong(P) {
 
   // ---- giọng đọc ----
   const giong = () => synth?.getVoices?.().find(v => /^vi\b/i.test(v.lang?.replace('_', '-')));
-  function noi(c) {
+  // phu: câu cảnh báo (camera, vượt tốc) — xếp hàng, không bao giờ hủy câu chỉ đường đang chờ
+  function noi(c, phu = false) {
     if (tatTieng || !synth) return;
     const v = giong();
     if (!v) return; // máy không có giọng Việt: chỉ hiện chữ
     const u = new SpeechSynthesisUtterance(c);
     u.lang = v.lang; u.rate = 1; // đặt ngôn ngữ, iOS tự chọn giọng Việt đã cài
-    if (synth.speaking && synth.pending) synth.cancel(); // hàng đợi dồn thì bỏ câu cũ
+    if (!phu && synth.speaking && synth.pending) synth.cancel(); // câu chỉ đường mới nhất quan trọng hơn câu cũ dồn hàng
     synth.speak(u);
   }
   const capNhatNutTieng = () => { $('tiengDan').textContent = tatTieng ? '🔇' : '🔊'; $('tiengDan').setAttribute('aria-label', tatTieng ? 'Bật tiếng chỉ đường' : 'Tắt tiếng chỉ đường'); };
-  $('tiengDan').addEventListener('click', () => { tatTieng = !tatTieng; P.ghiLuu('danTiengTat', tatTieng ? '1' : '0'); if (tatTieng) synth?.cancel(); capNhatNutTieng(); });
+  const datTieng = tat => { tatTieng = tat; P.ghiLuu('danTiengTat', tat ? '1' : '0'); if (tat) synth?.cancel(); capNhatNutTieng(); };
+  $('tiengDan').addEventListener('click', () => datTieng(!tatTieng));
   capNhatNutTieng();
 
   // ---- trạng thái màn hình ----
@@ -220,7 +222,7 @@ export function taoDanDuong(P) {
       return;
     }
     if (toi !== lan || che !== 'xem') return; // đã chọn điểm khác / hủy: bỏ tuyến về muộn, không đè lên tuyến hiện hành
-    cacTuyen = cac;
+    cacTuyen = [...cac].sort((a, b) => a.caoToc - b.caoToc); // tuyến dính cao tốc (cấm xe máy) xếp sau
     hien('dBatDau', true); hien('dLuu', true);
     chonTuyen(0);
     banDo.xemTuyen();
@@ -250,7 +252,8 @@ export function taoDanDuong(P) {
   function veThe() {
     const o = $('cacTuyen'); sach(o);
     hien('cacTuyen', che === 'xem' && cacTuyen.length > 0);
-    const nhanh = cacTuyen.indexOf(cacTuyen.reduce((a, b) => b.tg < a.tg ? b : a, cacTuyen[0]));
+    const duoc = cacTuyen.filter(t => !t.caoToc), chon = duoc.length ? duoc : cacTuyen; // "Nhanh nhất" chỉ tính tuyến xe máy đi được
+    const nhanh = cacTuyen.indexOf(chon.reduce((a, b) => b.tg < a.tg ? b : a, chon[0]));
     cacTuyen.forEach((t, i) => {
       const b = nutChu('', () => chonTuyen(i), t === tuyen ? 'chon' : '');
       b.setAttribute('aria-pressed', String(t === tuyen));
@@ -477,5 +480,5 @@ export function taoDanDuong(P) {
   window.addEventListener('focus', hienCho);
   hienCho(); // iOS có thể đã tắt app trong lúc ở Google Maps
 
-  return { capNhatViTri, dangDan: () => che === 'dan', che: () => che };
+  return { capNhatViTri, dangDan: () => che === 'dan', che: () => che, noi, datTieng, tiengTat: () => tatTieng };
 }

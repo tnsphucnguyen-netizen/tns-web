@@ -123,7 +123,7 @@
   body.dan .dv { font-size: 14px; line-height: 1; }
   body.dan #saiSo { font-size: 14px; line-height: 1; }
   body.dan #xe { font-size: 12px; }
-  body.dan .hangBien { position: absolute; z-index: 4; left: calc(164px + env(safe-area-inset-left)); bottom: var(--noi); }
+  body.dan .hangBien { position: absolute; z-index: 4; left: calc(164px + env(safe-area-inset-left)); bottom: calc(var(--noi) + 18px); }
   body.dan #bien { width: 84px; height: 84px; font-size: 36px; border-width: 9px; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
   body.dan #nguon { display: none; }
   body.dan #thanhDan { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; height: var(--thanh); border-radius: 16px 16px 0 0; background: rgba(20,20,22,.96);
@@ -163,6 +163,15 @@
   body.dan #bangBien { bottom: calc(230px + env(safe-area-inset-bottom)); }
   .dauBien { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .dauBien button { min-width: 44px; min-height: 44px; }
+  #themCam { width: 100%; min-height: 48px; margin-bottom: 8px; }
+  #loiCam { margin: 0 0 6px; font-size: 14px; color: #ffd24a; }
+  #loiCam:empty { display: none; }
+  #baoCam { margin-top: 4px; padding: 4px 10px; border-radius: 999px; background: #ffd24a; color: #000; font-weight: 800; font-size: 18px; white-space: nowrap; }
+  #baoCam.vuot { background: #d60000; color: #fff; }
+  #nguonNgan { display: none; }
+  body.dan #nguonNgan { display: block; font-size: 12px; font-weight: 700; background: rgba(0,0,0,.8); border-radius: 8px; padding: 1px 6px; margin-top: 2px; }
+  body.dan #baoCam { position: absolute; bottom: 100%; left: 0; margin: 0 0 6px; }
+  #dsCam .hang { justify-content: space-between; align-items: center; margin-bottom: 6px; }
   #nutBien { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   #nutBien button { min-height: 54px; font-size: 24px; font-weight: 800; }
   #nutBien .rong { grid-column: 1 / -1; font-size: 19px; }
@@ -266,7 +275,7 @@
     <p id="cauDan"></p><p id="canhDan" hidden></p>
   </div>
   <div id="khungToc"><div id="toc">--</div><div class="dv" id="dv">km/h</div><div id="saiSo" hidden></div><div class="xe" id="xe" hidden></div></div>
-  <div class="hangBien"><button id="bien" aria-label="Giới hạn tốc độ, chạm để chọn theo biển">50</button><div id="nguon"></div></div>
+  <div class="hangBien"><button id="bien" aria-label="Giới hạn tốc độ, chạm để chọn theo biển">50</button><div id="nguonNgan"></div><div id="nguon"></div><div id="baoCam" role="status" hidden></div></div>
   <div id="khungHC" hidden>
     <p><b>Chạm số đồng hồ xe đang chỉ</b></p>
     <div id="mucHC"><button data-v="30">30</button><button data-v="40">40</button><button data-v="50">50</button><button data-v="60">60</button></div>
@@ -311,6 +320,8 @@
 
 <div id="bangBien" hidden role="dialog" aria-label="Biển tốc độ">
   <div class="dauBien"><b>Biển ngoài đường ghi</b><button id="dongBien" aria-label="Đóng">✕</button></div>
+  <button id="themCam">📷 Có camera ở đây</button>
+  <p id="loiCam" role="status"></p>
   <div id="nutBien">
     <button data-v="30">30</button><button data-v="40">40</button><button data-v="50">50</button>
     <button data-v="60">60</button><button data-v="70">70</button><button data-v="80">80</button><button data-v="0" class="rong">Theo luật</button>
@@ -340,6 +351,9 @@
 
   <h3>Biển tốc độ <button type="button" data-cn="bien">ⓘ</button></h3>
   <div class="hang"><button id="moBien">Chọn số theo biển ngoài đường</button></div>
+  <h3>Camera tốc độ <button type="button" data-cn="camera">ⓘ</button></h3>
+  <div id="dsCam"></div>
+  <label><input id="docGiong" type="checkbox"> Đọc giọng (chỉ đường, camera, vượt tốc)</label>
   <h3>Xe và đường</h3>
   <p><select id="loaiXe" aria-label="Loại xe"><option value="moto">Xe máy trên 50 cc</option><option value="ganmay">Xe gắn máy ≤ 50 cc / điện nhỏ</option></select></p>
   <p><select id="khuVuc" aria-label="Khu vực"><option value="trong">Trong khu đông dân cư</option><option value="ngoai">Ngoài khu đông dân cư</option></select></p>
@@ -368,7 +382,7 @@
   <div class="dauBang"><h2>ⓘ Cẩm nang</h2><button id="dongCamNang" aria-label="Đóng">✕</button></div>
   <div id="mucLuc">
     <button data-cn="bat-dau">Bắt đầu</button><button data-cn="toc-do">Tốc độ</button><button data-cn="bien">Biển báo</button><button data-cn="dan-duong">Dẫn đường</button>
-    <button data-cn="google">Dán link Google Maps</button><button data-cn="dung-xe">Khi bị dừng xe</button><button data-cn="hop-den">Hộp đen</button><button data-cn="bai-test">Bài test</button><button data-cn="gui">Gửi hộp đen</button><button data-cn="lac">Lắc hoàn tác</button><button data-cn="cap-nhat">Cập nhật app</button><button data-cn="rieng-tu">Riêng tư</button>
+    <button data-cn="google">Dán link Google Maps</button><button data-cn="camera">Camera</button><button data-cn="dung-xe">Khi bị dừng xe</button><button data-cn="hop-den">Hộp đen</button><button data-cn="bai-test">Bài test</button><button data-cn="gui">Gửi hộp đen</button><button data-cn="lac">Lắc hoàn tác</button><button data-cn="cap-nhat">Cập nhật app</button><button data-cn="rieng-tu">Riêng tư</button>
   </div>
   <section id="cn-bat-dau"><h3>Bắt đầu</h3><ol>
     <li>Mở trang app bằng Safari → Chia sẻ → <b>Thêm vào MH chính</b>.</li>
@@ -406,6 +420,12 @@
       <text x="206" y="46" font-size="20">›</text>
       <rect x="216" y="22" width="80" height="40" rx="10" fill="#0a84ff"/><text x="256" y="47">⧉ Chép</text><text x="256" y="96">3. Sao chép</text>
     </svg></section>
+  <section id="cn-camera"><h3>Camera tốc độ và vượt tốc</h3><ul>
+    <li>Cách camera 500 m phía trước: hiện “📷 … m” cạnh biển và đọc “Phía trước có camera, giới hạn N”.</li>
+    <li>N là mức thấp hơn giữa camera và đoạn đang đi. Đường cong có thể báo muộn.</li>
+    <li>Dữ liệu từ OpenStreetMap, còn rất ít và có thể cũ: không thấy cảnh báo <b>không</b> có nghĩa là không có camera.</li>
+    <li>Thấy camera mà app không biết: chạm biển tròn → <b>📷 Có camera ở đây</b> (lưu trên máy; xóa trong ⚙).</li>
+    <li>Vượt giới hạn liên tục 2 giây: bíp, đỏ và đọc “Đang 58, giới hạn 50” (không lặp trong 20 giây).</li></ul></section>
   <section id="cn-dung-xe"><h3>Khi bị dừng xe</h3><ol>
     <li>Dừng xe an toàn, giữ app mở.</li>
     <li>Bấm <b>⚖ Đối chiếu tốc độ</b>: xem chỗ nhanh nhất, giới hạn và số giây vượt trong 10 phút gần nhất (đổi giờ hoặc chạm vào biểu đồ, bản đồ để xem lúc khác).</li>
@@ -424,7 +444,7 @@
   <section id="cn-cap-nhat"><h3>Cập nhật app</h3><p>Khi có mạng, đóng hẳn app (vuốt lên khỏi đa nhiệm) rồi mở lại: app tự lấy bản mới.</p></section>
   <section id="cn-rieng-tu"><h3>Riêng tư và ghi công</h3><ul>
     <li>Dữ liệu nằm trên máy. Chỉ gửi ra: chữ bạn tìm (kèm vị trí để ưu tiên gần) tới Photon; Nominatim khi bấm Tìm mà chưa thấy; điểm đi + đến tới Valhalla (FOSSGIS); link Google tới Apps Script của bạn; hộp đen chỉ khi bạn bật gửi.</li>
-    <li>Bản đồ nền: OpenFreeMap © OpenMapTiles. Dữ liệu © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Tuyến: <a href="https://routing.openstreetmap.de/about.html">Valhalla của FOSSGIS</a>.</li></ul></section>
+    <li>Bản đồ nền: OpenFreeMap © OpenMapTiles. Dữ liệu đường và camera © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Tuyến: <a href="https://routing.openstreetmap.de/about.html">Valhalla của FOSSGIS</a>.</li></ul></section>
 </div>
 <script type="module" src="app.js"></script>
 </body>
