@@ -111,6 +111,7 @@ export function taoBanDo(khung, o) {
     map.easeTo({ pitch: 0, bearing: 0, padding: { top: 30, bottom: 30, left: 30, right: 30 }, duration: 0 });
     map.fitBounds(b, { padding: { top: 40, bottom: 60, left: 40, right: 40 }, duration: 0, maxZoom: 17 }); // đáy chừa dải ghi công
   };
+  capNhat.toi = (lat, lon) => map?.jumpTo({ center: [lon, lat], zoom: 17, pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
   capNhat.giua = () => { const c = map?.getCenter(); return c ? { lat: c.lat, lon: c.lng } : null; };
   // bật cho kéo/phóng bản đồ để chọn điểm; giữ tay ~0,6 giây trên bản đồ cũng chọn điểm đó (onGiu(lat, lon))
   capNhat.tuongTac = (bat, onGiu) => {

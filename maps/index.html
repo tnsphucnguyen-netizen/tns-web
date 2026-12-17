@@ -107,6 +107,10 @@
   #anhDan { width: min(100%, 300px); flex: none; } #anhDan svg { width: 100%; display: block; }
   #anhDan[hidden] { display: none; }
   #boDan { min-width: 140px; min-height: 48px; flex: none; }
+  #ungVien { display: flex; flex-direction: column; gap: 6px; width: min(100%, 440px); flex: none; }
+  #ungVien:empty { display: none; }
+  #ungVien .kq { text-align: left; font-size: 17px; min-height: 48px; }
+  #ungVien .kq span { font-size: 14px; color: #aaa; }
   #panelDich { position: fixed; inset: 0; z-index: 20; background: #000; overflow-y: auto; padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); }
   #panelDich[hidden] { display: none; }
   #panelDich .dauKhung { display: flex; justify-content: space-between; align-items: center; }
@@ -187,7 +191,7 @@
     <div id="cumBanDo"><button id="xemCa" hidden>⤢ Xem toàn tuyến</button><button id="veViTri" hidden>⦿ Về vị trí của tôi</button></div></div>
   <div id="thanhDan" hidden>
     <p id="tomTat" role="status"></p><p id="canhBao" hidden></p>
-    <div class="hang"><button id="dBatDau" hidden>▶ Bắt đầu đi</button><button id="dTinhLai" hidden>↻ Tính lại</button><button id="dChon" hidden>✔ Chọn điểm giữa</button><button id="dLuu" hidden>☆ Lưu vào Điểm của tôi</button><button id="dHuy">Hủy</button><a id="moGoogle" class="nutPhu" target="_blank" rel="noopener" hidden>Mở bằng Google Maps</a></div>
+    <div class="hang"><button id="dBatDau" hidden>▶ Bắt đầu đi</button><button id="dTinhLai" hidden>↻ Tính lại</button><button id="dSua" hidden>📍 Chỉnh ghim</button><button id="dChon" hidden>✔ Chọn điểm giữa</button><button id="dLuu" hidden>☆ Lưu vào Điểm của tôi</button><button id="dHuy">Hủy</button><a id="moGoogle" class="nutPhu" target="_blank" rel="noopener" hidden>Mở bằng Google Maps</a></div>
     <p id="nhacGoogle" class="ghiChu" hidden>Khi mở Google Maps, TNS MAPS tạm ngừng đo tốc độ và hộp đen</p>
   </div>
   <div class="nut">
@@ -213,11 +217,15 @@
 <div id="choDan" hidden role="dialog" aria-label="Dán điểm từ Google Maps">
   <button id="danDiem">📋 Dán điểm từ Google Maps</button>
   <p id="loiDan" role="status"></p>
-  <div id="anhDan" hidden><svg viewBox="0 0 300 120" role="img" aria-label="Trong Google Maps: bấm Chia sẻ rồi Sao chép liên kết" fill="#fff" font-size="15" text-anchor="middle">
-    <rect x="6" y="8" width="130" height="44" rx="22" fill="none" stroke="#666"/><text x="71" y="35">➤ Chỉ đường</text>
-    <rect x="156" y="8" width="138" height="44" rx="22" fill="#0a84ff"/><text x="225" y="35">⇪ Chia sẻ</text>
-    <text x="225" y="72" font-size="18">↓</text>
-    <rect x="60" y="80" width="234" height="34" rx="10" fill="#0a84ff"/><text x="177" y="102">⧉ Sao chép liên kết</text>
+  <div id="ungVien"></div>
+  <div id="anhDan" hidden><svg viewBox="0 0 300 118" role="img" aria-label="Trong Google Maps: giữ tay lên bản đồ để thả ghim, bấm vào ghim, Chia sẻ, Sao chép" fill="#fff" font-size="13" text-anchor="middle">
+    <rect x="4" y="4" width="86" height="76" rx="10" fill="#223"/><path d="M4 56 L90 30 M36 4 L52 80" stroke="#445" stroke-width="5" fill="none"/>
+    <path d="M47 52 C44 44 36 40 36 30 A11 11 0 1 1 58 30 C58 40 50 44 47 52 Z" fill="#d60000"/><circle cx="47" cy="30" r="4"/>
+    <circle cx="47" cy="56" r="13" fill="none" stroke="#ffd24a" stroke-width="3"/><text x="47" y="96">1. Giữ tay</text><text x="47" y="112">để thả ghim</text>
+    <text x="102" y="46" font-size="20">›</text>
+    <rect x="114" y="22" width="84" height="40" rx="20" fill="#0a84ff"/><text x="156" y="47">⇪ Chia sẻ</text><text x="156" y="96">2. Bấm ghim</text><text x="156" y="112">→ Chia sẻ</text>
+    <text x="206" y="46" font-size="20">›</text>
+    <rect x="216" y="22" width="80" height="40" rx="10" fill="#0a84ff"/><text x="256" y="47">⧉ Chép</text><text x="256" y="96">3. Sao chép</text>
   </svg></div>
   <button id="boDan">Bỏ</button>
 </div>

@@ -1,5 +1,5 @@
 // Giao diện dẫn đường: chọn điểm → xem tuyến → dẫn từng bước. Lõi thuần ở diemden.js, tuyen.js, dan.js.
-import { docToaDo, taoTimKiem, taoDiemLuu, locDiemLuu, kmGiua, CACH_LAY_TOA_DO } from './diemden.js';
+import { docToaDo, taoTimKiem, taoDiemLuu, locDiemLuu, kmGiua, CACH_LAY_TOA_DO, chuTrongLink, timGanDung } from './diemden.js';
 import { taoTinhTuyen, canhBaoTuyen, kiemCamTheoDuLieu, dinhDangKc, dinhDangTg, maHoaDuong, giaiMaDuong } from './tuyen.js';
 import { muiTen } from './muiten.js';
 import { taoDan, THAM_SO } from './dan.js';
@@ -9,7 +9,7 @@ export function taoDanDuong(P) {
   const tim = P.tim ?? taoTimKiem(), tinhTuyen = P.tinhTuyen ?? taoTinhTuyen();
   const luu = taoDiemLuu({ doc: P.docLuu, ghi: P.ghiLuu });
   const synth = window.speechSynthesis;
-  let hinhBuoc = null, che = 'nghi', den = null, tuyen = null, dan = null, lan = 0, phien = 0, lanTim = 0, tinhLai = false, canhCao = false, daToi = false, loiGiu = '', tuBam = null, cu = null, canhTuyen = '', dangHoi = false, choGps = false, tatTieng = P.docLuu('danTiengTat') === '1', hetGio = null;
+  let hinhBuoc = null, che = 'nghi', den = null, tuyen = null, dan = null, lan = 0, phien = 0, lanTim = 0, tinhLai = false, canhCao = false, daToi = false, loiGiu = '', tuBam = null, cu = null, canhTuyen = '', dangHoi = false, choGps = false, lanDan = 0, tatTieng = P.docLuu('danTiengTat') === '1', hetGio = null;
 
   const hien = (id, bat) => { $(id).hidden = !bat; };
   const chu = (id, c) => { $(id).textContent = c; };
@@ -34,6 +34,7 @@ export function taoDanDuong(P) {
     che = c;
     clearTimeout(tuBam);
     if (c !== 'xem') choGps = false;
+    hien('dSua', c === 'xem' && !!den?.ganDung);
     hien('moGoogle', c === 'xem' && !!den); hien('nhacGoogle', c === 'xem' && !!den);
     document.body.classList.toggle('dan', c === 'dan');
     hien('huongRe', c === 'dan');
@@ -107,7 +108,7 @@ export function taoDanDuong(P) {
     chu('loiTim', loi);
     const tu = viTri();
     for (const r of [...cua.map(d => ({ ...d, ten: '⭐ ' + d.ten, goc: d.ten, dc: 'Điểm của tôi' })), ...ds]) {
-      const b = nutChu('', () => chonDich({ lat: r.lat, lon: r.lon, ten: r.goc ?? r.ten }), 'kq');
+      const b = nutChu('', () => chonDich({ lat: r.lat, lon: r.lon, ten: r.ganDung ? `Gần đúng: ${r.ten}` : r.goc ?? r.ten, ganDung: r.ganDung }), 'kq');
       const a = document.createElement('b'); a.textContent = r.ten;
       const c = document.createElement('span'); c.textContent = [tu && dinhDangKc(kmGiua(tu, r) * 1000), r.dc].filter(Boolean).join(' · ');
       b.append(a, document.createElement('br'), c);
@@ -124,14 +125,14 @@ export function taoDanDuong(P) {
     const luotTim = ++lanTim, con = () => luotTim === lanTim; // đã gõ câu khác hoặc đóng khung thì bỏ kết quả cũ
     const q = $('oTim').value.trim();
     const td = docToaDo(q);
-    if (td?.rutGon) {
+    if (td?.rutGon || td?.link) {
       veKetQua({ loi: 'Đang mở link…' });
       hoanTim = setTimeout(async () => {
-        try {
-          const r = docToaDo(await P.moLink(td.rutGon));
-          if (!con()) return;
-          if (r?.lat !== undefined) veDiem(r); else veKetQua({ loi: CACH_LAY_TOA_DO });
-        } catch (e) { if (con()) veKetQua({ loi: navigator.onLine === false ? 'Mất mạng nên chưa mở được link.' : e.message }); }
+        const r = await giaiLink(td, c => { if (con()) veKetQua({ loi: c }); });
+        if (!con()) return;
+        if (r.toa) return veDiem(r.toa);
+        if (r.gan) return veKetQua({ ds: r.gan.map(x => ({ ...x, ganDung: true })), loi: 'Link không có tọa độ. Gần đúng – kiểm lại trên bản đồ:' });
+        veKetQua({ loi: r.loi });
       }, 300);
       return;
     }
@@ -169,7 +170,26 @@ export function taoDanDuong(P) {
     if (c) chonDich({ ...c, ten: tenToaDo(c.lat, c.lon) });
   });
 
+  // link Google → {toa} | {gan: [...]} | {loi}; `day` = địa chỉ đầy đủ sau khi mở (để ghi chẩn đoán)
+  async function giaiLink(td, baoCho) {
+    const link = td.rutGon ?? td.link;
+    let day = link, loi = '';
+    baoCho('Đang mở link…');
+    try { day = await P.moLink(link); } // Apps Script lo cả việc lấy tọa độ của địa điểm có tên
+    catch (e) { loi = navigator.onLine === false ? 'Mất mạng nên chưa mở được link.' : e.message; }
+    const r = docToaDo(day);
+    if (r?.lat !== undefined) return { toa: r, day };
+    const chuTim = chuTrongLink(day) || chuTrongLink(link);
+    if (chuTim) {
+      baoCho('Link không có tọa độ, đang tìm theo tên và địa chỉ…');
+      const gan = await timGanDung(tim, chuTim, P.viTriGan?.() ?? viTri());
+      if (gan.length) return { gan, day };
+    }
+    return { loi: td.rutGon && loi ? loi : CACH_LAY_TOA_DO, day };
+  }
+
   // ---- tính tuyến, xem ----
+  const canhGoc = () => [den?.ganDung ? 'Vị trí gần đúng – kiểm lại trên bản đồ.' : '', ...canhBaoTuyen(tuyen)].filter(Boolean).join(' ');
   async function chonDich(d) {
     dongKhung();
     if (dan) cu = { den, tuyen, dan }; // đang giữ tuyến: xem thử điểm khác, Hủy thì quay lại tuyến cũ
@@ -195,7 +215,7 @@ export function taoDanDuong(P) {
     if (toi !== lan || che !== 'xem') return; // đã chọn điểm khác / hủy: bỏ tuyến về muộn, không đè lên tuyến hiện hành
     tuyen = moi;
     const toiLuc = new Date(Date.now() + tuyen.tg * 1000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-    canhTuyen = canhBaoTuyen(tuyen).join(' ');
+    canhTuyen = canhGoc();
     thanh(`${d.ten}: ${dinhDangKc(tuyen.dai)} · ${dinhDangTg(tuyen.tg)} · tới khoảng ${toiLuc}`, canhTuyen);
     hien('dBatDau', true); hien('dLuu', true);
     banDo.veTuyen(tuyen.diem, d); banDo.xemTuyen(); nutBanDo();
@@ -203,9 +223,15 @@ export function taoDanDuong(P) {
     kiemCamTheoDuLieu(tuyen.diem, tags, gioiHanTai, 150, 500, () => toi === lan && che !== 'nghi').then(r => {
       if (toi !== lan || che === 'nghi') return;
       const them = r.cam.length ? `Dữ liệu bản đồ báo ${r.cam.length} chỗ có thể cấm xe máy (${r.cam[0].lyDo}). Xem biển báo, đừng đi đoạn cấm.` : r.coDuLieu === 0 ? 'Chưa kiểm được đoạn cấm xe máy theo dữ liệu đường (ngoài vùng dữ liệu).' : '';
-      if (them) { canhTuyen = [canhBaoTuyen(tuyen).join(' '), them].filter(Boolean).join(' '); if (che === 'dan') canh('⚠ ' + them); else { chu('canhBao', canhTuyen); hien('canhBao', true); } }
+      if (them) { canhTuyen = [canhGoc(), them].filter(Boolean).join(' '); if (che === 'dan') canh('⚠ ' + them); else { chu('canhBao', canhTuyen); hien('canhBao', true); } }
     }).catch(() => {});
   }
+  $('dSua').addEventListener('click', () => {
+    if (!banDo.coBanDo()) return thanh('Bản đồ chưa sẵn sàng: chạm “Bắt đầu chạy” rồi bấm lại.');
+    const d = den;
+    datChe('chon'); banDo.toi(d.lat, d.lon);
+    thanh('Kéo bản đồ đặt dấu + đúng chỗ rồi bấm Chọn điểm giữa.');
+  });
   $('dLuu').addEventListener('click', () => {
     if (den) luuVaoDiem(den.lat, den.lon, /^(Tọa độ|Điểm trên bản đồ|Điểm từ Google Maps)/.test(den.ten) ? tim.tenDuong?.(den.lat, den.lon) : den.ten);
   });
@@ -239,7 +265,7 @@ export function taoDanDuong(P) {
     if (v) capNhatViTri(v);
   }
   function quayLaiTuyen() {
-    if (cu) { ({ den, tuyen, dan } = cu); cu = null; canhTuyen = canhBaoTuyen(tuyen).join(' '); }
+    if (cu) { ({ den, tuyen, dan } = cu); cu = null; canhTuyen = canhGoc(); }
     lan++;
     banDo.veTuyen(tuyen.diem, den);
     giuTuyen();
@@ -268,7 +294,7 @@ export function taoDanDuong(P) {
     try {
       const moi = await tinhTuyen({ lat: v.lat, lon: v.lon, huong: v.huong }, den);
       if (p !== phien || che !== 'giu') return;
-      tuyen = moi; dan = taoDan(moi, THAM_SO, { khongNoiDau: true }); daToi = false; canhTuyen = canhBaoTuyen(moi).join(' ');
+      tuyen = moi; dan = taoDan(moi, THAM_SO, { khongNoiDau: true }); daToi = false; canhTuyen = canhGoc();
       banDo.veTuyen(moi.diem, den); nhoTuyen();
       ghi('tinh_lai', { tuyen: maHoaDuong(moi.diem), dai: moi.dai, tg: moi.tg });
     } catch (e) {
@@ -298,7 +324,7 @@ export function taoDanDuong(P) {
       if (navigator.onLine === false) throw new Error('mất mạng');
       const moi = await tinhTuyen({ lat: v.lat, lon: v.lon, huong: v.huong }, den);
       if (che !== 'dan' || p !== phien) return; // phiên dẫn đường đã dừng/đổi trong lúc chờ
-      tuyen = moi; dan = taoDan(moi, THAM_SO, { khongNoiDau: true, lanTinhLai: t }); canhCao = false; canhTuyen = canhBaoTuyen(moi).join(' ');
+      tuyen = moi; dan = taoDan(moi, THAM_SO, { khongNoiDau: true, lanTinhLai: t }); canhCao = false; canhTuyen = canhGoc();
       banDo.veTuyen(moi.diem, den); nhoTuyen();
       canh(''); noi('Đã tính lại tuyến.');
       ghi('tinh_lai', { tuyen: maHoaDuong(moi.diem), dai: moi.dai, tg: moi.tg });
@@ -336,7 +362,7 @@ export function taoDanDuong(P) {
     const n = JSON.parse(P.docLuu('tuyenGiu'));
     const diem = giaiMaDuong(n.tuyen.diem);
     if (diem.length > 1 && n.tuyen.buoc.length && n.den) {
-      den = n.den; tuyen = { ...n.tuyen, diem }; dan = taoDan(tuyen); canhTuyen = canhBaoTuyen(tuyen).join(' ');
+      den = n.den; tuyen = { ...n.tuyen, diem }; dan = taoDan(tuyen); canhTuyen = canhGoc();
       banDo.veTuyen(diem, den);
       datChe('giu'); nutBanDo();
       thanh(`Đang giữ tuyến tới ${den.ten}. Chạm “Bắt đầu chạy” để đi tiếp.`, canhTuyen);
@@ -355,9 +381,24 @@ export function taoDanDuong(P) {
   function hienCho() {
     if (document.visibilityState === 'hidden' || !lucCho()) return;
     if (!conCho()) return dongCho();
-    hien('choDan', true); baoDan('');
+    if ($('choDan').hidden) { baoDan(''); veUngVien([]); } // đang hiện thì giữ nguyên danh sách đang chọn
+    hien('choDan', true);
     clearTimeout(henCho); henCho = setTimeout(dongCho, HAN_CHO - (Date.now() - lucCho()));
   }
+  const nhanDiem = d => { dongCho(); dongKhung(); chonDich(d); };
+  function veUngVien(ds) {
+    const o = $('ungVien'); sach(o);
+    for (const x of ds) {
+      const tu = viTri();
+      const b = nutChu('', () => nhanDiem({ lat: x.lat, lon: x.lon, ten: `Gần đúng: ${x.ten}`, ganDung: true }), 'kq');
+      const a = document.createElement('b'); a.textContent = x.ten;
+      const c = document.createElement('span'); c.textContent = [tu && dinhDangKc(kmGiua(tu, x) * 1000), x.dc].filter(Boolean).join(' · ');
+      b.append(a, document.createElement('br'), c);
+      o.append(b);
+    }
+  }
+  // link ghi vào hộp đen để xem Google cho dạng nào; không phải link Google thì KHÔNG ghi nội dung (có thể là tin riêng)
+  const maHoa = u => u.slice(0, 300).replace(/,/g, '%2C').replace(/;/g, '%3B').replace(/["\s]/g, '%20');
   $('timGoogle').addEventListener('click', () => {
     P.ghiLuu('cho_link', String(Date.now()));
     setTimeout(dongKhung, 0); // để trình duyệt mở link xong mới giấu khung
@@ -367,19 +408,24 @@ export function taoDanDuong(P) {
     let c;
     try { c = await navigator.clipboard.readText(); } // phải gọi ngay trong cú chạm; iOS hiện bong bóng "Dán"
     catch { return baoDan('Chưa dán được. Chạm nút lần nữa rồi chọn “Dán” ở bong bóng hiện ra.'); }
-    const td = docToaDo(c);
-    if (!td) return baoDan(CHUA_THAY, true);
-    let r = td;
-    if (td.rutGon) {
-      baoDan('Đang mở link…');
-      try { r = docToaDo(await P.moLink(td.rutGon)); }
-      catch (e) { return baoDan(navigator.onLine === false ? 'Mất mạng nên chưa mở được link.' : e.message); }
+    const link = String(c).match(/https?:\/\/\S*(?:google\.|goo\.gl)\S*/i)?.[0];
+    const luot = ++lanDan;
+    veUngVien([]);
+    let kq = 'bo', day = '';
+    try {
+      const td = docToaDo(c);
+      if (!td) { kq = 'khong phai link'; return baoDan(CHUA_THAY, true); }
+      let toa = td.lat !== undefined ? td : null, gan = null, loi = td.loi;
+      if (!toa && (td.rutGon || td.link)) ({ toa = null, gan = null, loi, day } = await giaiLink(td, baoDan));
+      if (luot !== lanDan) return;
+      if (!conCho()) return dongCho(); // đã Bỏ hoặc hết hạn trong lúc chờ mở link
+      // chỉ dùng tọa độ cho chuyến này, không lấy/lưu tên địa điểm của Google
+      if (toa) { kq = 'toa do'; return nhanDiem({ lat: toa.lat, lon: toa.lon, ten: `Điểm từ Google Maps (${toa.lat.toFixed(5)}, ${toa.lon.toFixed(5)})` }); }
+      if (gan) { kq = `gan dung ${gan.length}`; baoDan('Link không có tọa độ. Chọn chỗ đúng (gần đúng – kiểm lại trên bản đồ), hoặc thả ghim như hình:', true); return veUngVien(gan); }
+      kq = 'khong co toa do'; baoDan(loi ?? CACH_LAY_TOA_DO, true);
+    } finally {
+      ghiMoc({ loai: 'chan_doan', chu: `dan link=${link ? maHoa(link) : 'khong phai link Google'}${day && day !== link ? ` mo=${maHoa(day)}` : ''} kq=${kq}` });
     }
-    if (r?.lat === undefined) return baoDan(r?.loi ?? CACH_LAY_TOA_DO, true);
-    if (!conCho()) return dongCho(); // đã Bỏ hoặc hết hạn trong lúc chờ mở link
-    dongCho(); dongKhung();
-    // chỉ dùng tọa độ cho chuyến này, không lấy/lưu tên địa điểm của Google
-    chonDich({ lat: r.lat, lon: r.lon, ten: `Điểm từ Google Maps (${r.lat.toFixed(5)}, ${r.lon.toFixed(5)})` });
   });
   document.addEventListener('visibilitychange', hienCho);
   window.addEventListener('pageshow', hienCho);

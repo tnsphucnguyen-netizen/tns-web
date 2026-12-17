@@ -6,7 +6,7 @@ export const VN = [102.1, 8.4, 109.6, 23.4]; // minLon, minLat, maxLon, maxLat: 
 const hopLe = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
 const SO = '(-?\\d+(?:\\.\\d+)?)';
 
-export const CACH_LAY_TOA_DO = 'Link này không chứa tọa độ (Google chỉ gửi tên địa điểm). Trong Google Maps: giữ tay đúng chỗ đó để thả ghim, chạm dãy số tọa độ để chép, rồi dán vào đây.';
+export const CACH_LAY_TOA_DO = 'Link này không có tọa độ. Trong Google Maps: giữ tay lên bản đồ để thả ghim → bấm vào ghim → Chia sẻ → Sao chép.';
 // → {lat, lon} | {rutGon} | {loi} | null (không phải tọa độ/link: coi là chữ tìm kiếm)
 export function docToaDo(chu) {
   let s = String(chu ?? '').trim();
@@ -16,6 +16,7 @@ export function docToaDo(chu) {
   if (rg) return { rutGon: rg[0].replace(/^(https?:\/\/)?/i, 'https://') };
   if (/g\.co\/kgs/i.test(s)) return { loi: 'Link này không mở được trong app. Mở trong Safari, tìm lại địa điểm trên Google Maps rồi bấm Chia sẻ → Sao chép liên kết.' };
   s = s.match(/https?:\/\/\S*google\.\S+/i)?.[0] ?? s;
+  const goc = s; // link còn nguyên (chưa giải mã) để nhờ mở tiếp
   try { s = decodeURIComponent(s.replace(/\+/g, ' ')); } catch { /* giữ nguyên */ }
   const cuoi = (re, s2 = s) => { const kq = [...s2.matchAll(new RegExp(re, 'g'))]; return kq.at(-1) ?? null; };
   const laLink = /^https?:\/\//i.test(s) && /^https?:\/\/[a-z.]*google\.[a-z.]+\//i.test(s);
@@ -26,7 +27,7 @@ export function docToaDo(chu) {
     if (!m && /\/maps\/place\//i.test(s)) m = s.match(new RegExp(`@${SO},${SO}`));
     if (!m && /\/maps\/dir\//i.test(s)) m = cuoi(`${SO},${SO}`, s.split('@')[0].replace(/^[^]*?\/maps\/dir\//i, ''));
     if (!m) m = s.match(new RegExp(`/maps/(?:search|place)/${SO},\\s*${SO}(?=[/?]|$)`, 'i')); // ghim thả tay được chia sẻ
-    if (!m) return { loi: CACH_LAY_TOA_DO };
+    if (!m) return { loi: CACH_LAY_TOA_DO, link: goc };
   } else {
     m = s.match(new RegExp(`^${SO}\\s*[,;\\s]\\s*${SO}$`));
     // dấu phẩy thập phân kiểu Việt: "21,0285; 105,8542" / "21,0285 105,8542" / "21,0285, 105,8542"
@@ -127,6 +128,38 @@ export function taoTimKiem({ lay = (...a) => fetch(...a), bayGio = Date.now, cho
     } catch { return ''; }
   };
   return tim;
+}
+
+// ---- link Google không có tọa độ: tìm gần đúng theo tên + địa chỉ ghi trong link (chỉ dùng để tìm, không lưu) ----
+export function chuTrongLink(u) {
+  let x;
+  try { x = new URL(u); } catch { return ''; }
+  let t = x.searchParams.get('q') ?? x.searchParams.get('query');
+  if (t === null) {
+    t = x.pathname.match(/\/maps\/(?:place|search)\/([^/@]+)/)?.[1]?.replace(/\+/g, ' ') ?? '';
+    try { t = decodeURIComponent(t); } catch { /* giữ nguyên */ }
+  }
+  t = t.trim();
+  return /^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(t) || t.startsWith('data=') ? '' : t.slice(0, 200);
+}
+// các câu thử dần: cả chuỗi → tên + khu vực → địa chỉ bỏ số nhà/hẻm → chỉ khu vực
+export function cauTimGanDung(chu) {
+  const [ten = '', ...sau] = String(chu).split(/\s*[,·|]\s*/).filter(Boolean);
+  const diaChi = sau.filter(d => !/^[a-z]{0,2}\d+[\d/-]*[a-z]?$/i.test(d)).map(d => d.replace(/^(?:số|so)\s+(\d+\w*)$/i, 'Đường số $1'));
+  const khu = diaChi.slice(-2);
+  return [{ q: String(chu) }, { q: [ten, ...khu].join(', '), ten }, { q: diaChi.join(', ') }, { q: khu.join(', ') }]
+    .filter((c, i, a) => c.q && a.findIndex(x => x.q === c.q) === i);
+}
+export async function timGanDung(tim, chu, gan) {
+  for (const c of cauTimGanDung(chu)) {
+    let r;
+    try { r = await tim(c.q, gan, true); } catch { continue; }
+    if (!r) return []; // đã có câu tìm mới hơn
+    const tu = tuKhoa(c.ten ?? '');
+    const ds = c.ten ? r.ds.filter(x => tu.every(w => khongDau(x.ten).includes(w))) : r.ds; // tìm theo tên thì tên phải khớp
+    if (ds.length) return ds.slice(0, 4);
+  }
+  return [];
 }
 
 export function locDiemLuu(ds, q) {

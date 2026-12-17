@@ -58,17 +58,20 @@ async function theTaiDiem(lat, lon) {
 const dd = taoDanDuong({
   $, banDo, ve, docLuu, ghiLuu,
   moLink: url => moLinkRutGon(url, gui.url, gui.ma),
+  viTriGan: () => viTriCuoi, // vị trí cũ vẫn đủ để ưu tiên kết quả gần
   viTri: () => viTriCuoi && Date.now() - viTriCuoi.t < 30000 ? viTriCuoi : null,
   tags: theTaiDiem, gioiHanTai: the => gioiHan(the, caiDat.loaiXe, null),
   ghiMoc,
 });
 // ghi vào hộp đen của chuyến (kho moc): dẫn đường, chẩn đoán; lỗi lưu không được làm hỏng việc đang làm
 async function ghiMoc(rec) {
-  if (!sanSang) return;
+  // chưa bắt đầu chạy (vd dán link ngay khi vừa mở app): giữ bản ghi chẩn đoán, ghi khi hộp đen mở
+  if (!sanSang) { if (rec.loai === 'chan_doan') choGhiMoc.push(rec); return; }
   const luc = Math.max(Date.now(), lucMocCuoi + 1);
   lucMocCuoi = luc;
   try { await sanSang; await kho.luuMoc({ t: luc, chuyen: mayGhi.chuyen, ...rec }); } catch (e) { console.error(e); }
 }
+const choGhiMoc = [];
 let lucGps = 0; // lần cuối nhận vị trí (kể cả vị trí kém)
 const chanDoan = taoChanDoan(
   () => trangThai({ bayGio: Date.now(), che: dd.che(), an: document.visibilityState === 'hidden', lucGps, lucTot: lucNhan, bd: banDo.trangThai() }),
@@ -169,6 +172,7 @@ $('batDau').addEventListener('click', () => {
   guiNgay();
   navigator.storage?.persist?.().catch(() => {});
   sanSang = moMayGhi();
+  choGhiMoc.splice(0).forEach(ghiMoc);
   ve();
 });
 
