@@ -7,6 +7,7 @@ const nap = the => new Promise((xong, loi) => { the.onload = xong; the.onerror =
 export function taoBanDo(khung, o) {
   let map = null, dangNap = false, viTri = null, huong = 0, lanThu = -Infinity;
   let tuyen = null, den = null, theo = true, dan = false, bamGiu = null, baoTheo = () => {}, baoCham = () => {};
+  let phu = [], chonPhu = () => {}; // tuyến gợi ý [{diem, i}] và hàm gọi khi chạm vào
   let lucCam = 0, lucVe = 0, matGL = false; // để chẩn đoán "bản đồ đứng im" // tuyến [[lat,lon]…], điểm đến, bám xe, đang dẫn đường, bộ giữ-để-chọn
   const toi = matchMedia('(prefers-color-scheme: dark)');
   const kieu = () => `https://tiles.openfreemap.org/styles/${toi.matches ? 'fiord' : 'liberty'}`;
@@ -24,9 +25,14 @@ export function taoBanDo(khung, o) {
   // đang bám xe thì xe là mũi tên giữa khung; xem tự do thì vẽ chấm đúng chỗ xe trên bản đồ
   const duLieuXe = () => ({ type: 'FeatureCollection', features: !theo && viTri ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: viTri } }] : [] });
   const veXe = () => map?.getSource('xe')?.setData(duLieuXe());
+  const duLieuPhu = () => ({ type: 'FeatureCollection', features: phu.map(p => ({ type: 'Feature', properties: { i: p.i }, geometry: { type: 'LineString', coordinates: p.diem.map(([a, b]) => [b, a]) } })) });
   // lớp tuyến + điểm đến: dựng lại sau mỗi lần đổi kiểu nền (sáng/tối)
   function themLop(m) {
     if (m.getSource('tuyen')) return;
+    // tuyến gợi ý (xám nhạt) nằm dưới tuyến đang chọn; lớp 'phu-cham' trong suốt, rộng để chạm trúng khi đeo găng
+    m.addSource('phu', { type: 'geojson', data: duLieuPhu() });
+    m.addLayer({ id: 'phu-day', type: 'line', source: 'phu', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#b9c0cc', 'line-width': 7 } });
+    m.addLayer({ id: 'phu-cham', type: 'line', source: 'phu', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 30 } });
     m.addSource('tuyen', { type: 'geojson', data: duLieuTuyen() });
     m.addLayer({ id: 'tuyen-vien', type: 'line', source: 'tuyen', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 12 } });
     m.addLayer({ id: 'tuyen-day', type: 'line', source: 'tuyen', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0a84ff', 'line-width': 7 } });
@@ -35,7 +41,7 @@ export function taoBanDo(khung, o) {
     m.addSource('den', { type: 'geojson', data: duLieuDen() });
     m.addLayer({ id: 'den-cham', type: 'circle', source: 'den', paint: { 'circle-radius': 11, 'circle-color': '#d60000', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
   }
-  const capNhatLop = () => { map?.getSource('tuyen')?.setData(duLieuTuyen()); map?.getSource('den')?.setData(duLieuDen()); };
+  const capNhatLop = () => { map?.getSource('phu')?.setData(duLieuPhu()); map?.getSource('tuyen')?.setData(duLieuTuyen()); map?.getSource('den')?.setData(duLieuDen()); };
 
   async function khoiTao() {
     dangNap = true;
@@ -52,6 +58,10 @@ export function taoBanDo(khung, o) {
       // người dùng tự kéo / chụm → thôi bám xe (lệnh camera của app không có originalEvent)
       const buong = e => { if (e.originalEvent && theo) capNhat.theoDoi(false); };
       m.on('dragstart', buong); m.on('zoomstart', buong);
+      m.on('click', 'phu-cham', e => {
+        if (m.queryRenderedFeatures(e.point, { layers: ['tuyen-vien'] }).length) return; // đang chạm đúng tuyến đã chọn
+        chonPhu(e.features[0].properties.i);
+      });
       m.on('render', () => { lucVe = Date.now(); });
       m.on('webglcontextlost', () => { matGL = true; }); m.on('webglcontextrestored', () => { matGL = false; });
       // đang chạm / đã thả tay: để biết khi nào người dùng "để yên"
@@ -105,13 +115,16 @@ export function taoBanDo(khung, o) {
   capNhat.cheDoDan = bat => { dan = bat; if (map && theo && viTri) bamXe(); };
   capNhat.xemTuyen = () => {
     if (!map || !tuyen?.length) return;
+    map.resize(); // khung vừa đổi cỡ (thẻ tuyến hiện ra): tính theo cỡ mới, không thì tuyến bị cắt
     const b = new window.maplibregl.LngLatBounds();
     for (const [a, c] of tuyen) b.extend([c, a]);
+    for (const p of phu) for (const [a, c] of p.diem) b.extend([c, a]);
     if (viTri) b.extend(viTri);
     map.easeTo({ pitch: 0, bearing: 0, padding: { top: 30, bottom: 30, left: 30, right: 30 }, duration: 0 });
     map.fitBounds(b, { padding: { top: 40, bottom: 60, left: 40, right: 40 }, duration: 0, maxZoom: 17 }); // đáy chừa dải ghi công
   };
   capNhat.toi = (lat, lon) => map?.jumpTo({ center: [lon, lat], zoom: 17, pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
+  capNhat.vePhu = (ds, khiCham) => { phu = ds; if (khiCham) chonPhu = khiCham; capNhatLop(); };
   capNhat.giua = () => { const c = map?.getCenter(); return c ? { lat: c.lat, lon: c.lng } : null; };
   // bật cho kéo/phóng bản đồ để chọn điểm; giữ tay ~0,6 giây trên bản đồ cũng chọn điểm đó (onGiu(lat, lon))
   capNhat.tuongTac = (bat, onGiu) => {

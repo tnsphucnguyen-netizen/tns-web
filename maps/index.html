@@ -87,6 +87,13 @@
   #thanhDan[hidden] { display: none; }
   #thanhDan p { margin: 0 0 6px; font-size: 16px; }
   #canhBao { color: #ffd24a; font-weight: 700; }
+  #cacTuyen { display: flex; gap: 6px; margin-bottom: 6px; }
+  #cacTuyen[hidden] { display: none; }
+  #thanhDan #cacTuyen button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; font-size: 13px; line-height: 1.2; }
+  #thanhDan #cacTuyen button.chon { background: #0a3d91; border-color: #0a84ff; color: #fff; }
+  #cacTuyen b { font-size: 15px; }
+  #cacTuyen span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #cfe3ff; }
+  #cacTuyen em { font-style: normal; font-weight: 700; color: #4cd964; }
   body.dan #tomTat, body.dan #canhBao { display: none; }
   body.dan #thanhDan { padding: 4px; background: none; } body.dan #thanhDan .hang { gap: 0; }
   .nutPhu { display: inline-block; font-size: 16px; padding: 9px 14px; border-radius: 10px; border: 1px solid #555; background: #1c1c1c; color: #fff; text-decoration: none; }
@@ -163,6 +170,7 @@
     body.chay:has(#moGoogle:not([hidden])) #trangThai, body.chay:has(#moGoogle:not([hidden])) #nguon { font-size: 11px; }
     body.chay:has(#moGoogle:not([hidden])) #thanhDan p { font-size: 14px; margin-bottom: 4px; }
     body.chay:has(#moGoogle:not([hidden])) #thanhDan #nhacGoogle { font-size: 11px; margin-bottom: 0; }
+    body.chay:has(#cacTuyen:not([hidden])) #nguon { display: none; }
     body.chay:has(#moGoogle:not([hidden])) #danhDau { padding: 6px; font-size: 17px; }
     body.chay #khungBanDo, body.chay #khungHC { align-self: stretch; }
     /* chữ dài không được nới cột, kẻo bản đồ bị bóp */
@@ -191,6 +199,7 @@
     <div id="cumBanDo"><button id="xemCa" hidden>⤢ Xem toàn tuyến</button><button id="veViTri" hidden>⦿ Về vị trí của tôi</button></div></div>
   <div id="thanhDan" hidden>
     <p id="tomTat" role="status"></p><p id="canhBao" hidden></p>
+    <div id="cacTuyen" role="group" aria-label="Chọn tuyến" hidden></div>
     <div class="hang"><button id="dBatDau" hidden>▶ Bắt đầu đi</button><button id="dTinhLai" hidden>↻ Tính lại</button><button id="dSua" hidden>📍 Chỉnh ghim</button><button id="dChon" hidden>✔ Chọn điểm giữa</button><button id="dLuu" hidden>☆ Lưu vào Điểm của tôi</button><button id="dHuy">Hủy</button><a id="moGoogle" class="nutPhu" target="_blank" rel="noopener" hidden>Mở bằng Google Maps</a></div>
     <p id="nhacGoogle" class="ghiChu" hidden>Khi mở Google Maps, TNS MAPS tạm ngừng đo tốc độ và hộp đen</p>
   </div>

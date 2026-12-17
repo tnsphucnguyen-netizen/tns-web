@@ -5,7 +5,7 @@ import { taoGioiHan } from './luot.js';
 export const MAY_CHU = 'https://valhalla1.openstreetmap.de/route';
 const CAO_TOC = /^CT\.?\s?\d/i; // cao tốc đánh số CT.xx; AH (Asian Highway) và chữ 'cao tốc' trong tên đường gom KHÔNG đủ để kết luận
 
-export function yeuCau(tu, den) {
+export function yeuCau(tu, den, soThem = 0) { // soThem: số tuyến gợi ý thêm (màn xem tuyến)
   // đang chạy (có hướng): ưu tiên đi tiếp theo hướng đó, khỏi bắt quay đầu
   const huong = Number.isFinite(tu.huong) ? { heading: Math.round(tu.huong), heading_tolerance: 60 } : {};
   return {
@@ -13,7 +13,7 @@ export function yeuCau(tu, den) {
     costing: 'motorcycle',
     costing_options: { motorcycle: { use_highways: 0, use_tolls: 0 } }, // cao tốc cấm xe máy: tránh hết mức, rồi vẫn kiểm lại
     directions_options: { units: 'kilometers', language: 'vi-VN' },
-    alternates: 0,
+    alternates: soThem,
   };
 }
 
@@ -64,14 +64,29 @@ export function docTuyen(j) {
   return { diem, buoc, dai: Math.round(s.length * 1000), tg: s.time, caoToc: buoc.some(b => b.caoToc) };
 }
 
+// tuyến chính + các tuyến gợi ý (máy chủ có thể trả ít hơn yêu cầu; tuyến gợi ý hỏng thì bỏ)
+export function docCacTuyen(j) {
+  const phu = (j?.alternates ?? []).flatMap(a => { try { return [docTuyen(a)]; } catch { return []; } });
+  return [docTuyen(j), ...phu].slice(0, 3);
+}
+// tên đường đi nhiều mét nhất của tuyến
+export function duongChinh(tuyen) {
+  const m = new Map();
+  for (const b of tuyen.buoc) if (b.ten) m.set(b.ten, (m.get(b.ten) ?? 0) + b.dai);
+  return [...m].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+}
+
 export function taoTinhTuyen({ lay = (...a) => fetch(...a), bayGio = Date.now, cho } = {}) {
   const luot = taoGioiHan(1000, bayGio, cho);
-  return async function tinhTuyen(tu, den) {
+  async function goi(tu, den, soThem) {
     await luot();
-    const r = await lay(MAY_CHU, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(yeuCau(tu, den)), signal: AbortSignal.timeout(15000) });
+    const r = await lay(MAY_CHU, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(yeuCau(tu, den, soThem)), signal: AbortSignal.timeout(15000) });
     let j; try { j = await r.json(); } catch { throw new Error(`Máy chủ tuyến lỗi (${r.status})`); }
-    return docTuyen(j);
-  };
+    return docCacTuyen(j);
+  }
+  const tinhTuyen = async (tu, den) => (await goi(tu, den, 0))[0]; // tính lại khi đang đi: chỉ cần 1 tuyến
+  tinhTuyen.nhieu = (tu, den) => goi(tu, den, 2);
+  return tinhTuyen;
 }
 
 // Cảnh báo từ chính tuyến (cờ cao tốc + tên đường)

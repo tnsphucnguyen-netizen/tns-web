@@ -1,6 +1,6 @@
 // Giao diện dẫn đường: chọn điểm → xem tuyến → dẫn từng bước. Lõi thuần ở diemden.js, tuyen.js, dan.js.
 import { docToaDo, taoTimKiem, taoDiemLuu, locDiemLuu, kmGiua, CACH_LAY_TOA_DO, chuTrongLink, timGanDung } from './diemden.js';
-import { taoTinhTuyen, canhBaoTuyen, kiemCamTheoDuLieu, dinhDangKc, dinhDangTg, maHoaDuong, giaiMaDuong } from './tuyen.js';
+import { taoTinhTuyen, canhBaoTuyen, kiemCamTheoDuLieu, dinhDangKc, dinhDangTg, maHoaDuong, giaiMaDuong, duongChinh } from './tuyen.js';
 import { muiTen } from './muiten.js';
 import { taoDan, THAM_SO } from './dan.js';
 
@@ -9,7 +9,7 @@ export function taoDanDuong(P) {
   const tim = P.tim ?? taoTimKiem(), tinhTuyen = P.tinhTuyen ?? taoTinhTuyen();
   const luu = taoDiemLuu({ doc: P.docLuu, ghi: P.ghiLuu });
   const synth = window.speechSynthesis;
-  let hinhBuoc = null, che = 'nghi', den = null, tuyen = null, dan = null, lan = 0, phien = 0, lanTim = 0, tinhLai = false, canhCao = false, daToi = false, loiGiu = '', tuBam = null, cu = null, canhTuyen = '', dangHoi = false, choGps = false, lanDan = 0, tatTieng = P.docLuu('danTiengTat') === '1', hetGio = null;
+  let hinhBuoc = null, che = 'nghi', den = null, tuyen = null, dan = null, lan = 0, phien = 0, lanTim = 0, tinhLai = false, canhCao = false, daToi = false, loiGiu = '', tuBam = null, cu = null, canhTuyen = '', dangHoi = false, choGps = false, lanDan = 0, cacTuyen = [], giuBaoDen = 0, tatTieng = P.docLuu('danTiengTat') === '1', hetGio = null;
 
   const hien = (id, bat) => { $(id).hidden = !bat; };
   const chu = (id, c) => { $(id).textContent = c; };
@@ -35,6 +35,7 @@ export function taoDanDuong(P) {
     clearTimeout(tuBam);
     if (c !== 'xem') choGps = false;
     hien('dSua', c === 'xem' && !!den?.ganDung);
+    if (c !== 'xem') { banDo.vePhu([]); hien('cacTuyen', false); }
     hien('moGoogle', c === 'xem' && !!den); hien('nhacGoogle', c === 'xem' && !!den);
     document.body.classList.toggle('dan', c === 'dan');
     hien('huongRe', c === 'dan');
@@ -195,6 +196,7 @@ export function taoDanDuong(P) {
     if (dan) cu = { den, tuyen, dan }; // đang giữ tuyến: xem thử điểm khác, Hủy thì quay lại tuyến cũ
     den = d;
     tuyen = dan = null; phien++; canhTuyen = '';
+    cacTuyen = []; banDo.vePhu([]); hien('cacTuyen', false);
     const toi = ++lan;
     const tu = viTri();
     choGps = false;
@@ -205,26 +207,56 @@ export function taoDanDuong(P) {
     // vừa từ app khác quay về thì GPS cũ: chờ vị trí mới rồi tự tính
     if (!tu) { choGps = true; return thanh(`${d.ten}: đang chờ vị trí GPS, tuyến sẽ tự tính. Chưa chạy thì chạm “Bắt đầu chạy”.`); }
     thanh(`Đang tính tuyến tới ${d.ten}…`);
-    let moi;
+    let cac;
     try {
-      moi = await tinhTuyen(tu, d);
+      cac = tinhTuyen.nhieu ? await tinhTuyen.nhieu(tu, d) : [await tinhTuyen(tu, d)];
     } catch (e) {
       if (toi === lan && che === 'xem') thanh(navigator.onLine === false ? 'Mất mạng nên chưa tính được tuyến.' : String(e.message ?? e));
       return;
     }
     if (toi !== lan || che !== 'xem') return; // đã chọn điểm khác / hủy: bỏ tuyến về muộn, không đè lên tuyến hiện hành
-    tuyen = moi;
-    const toiLuc = new Date(Date.now() + tuyen.tg * 1000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-    canhTuyen = canhGoc();
-    thanh(`${d.ten}: ${dinhDangKc(tuyen.dai)} · ${dinhDangTg(tuyen.tg)} · tới khoảng ${toiLuc}`, canhTuyen);
+    cacTuyen = cac;
     hien('dBatDau', true); hien('dLuu', true);
-    banDo.veTuyen(tuyen.diem, d); banDo.xemTuyen(); nutBanDo();
-    // kiểm lần 2 bằng dữ liệu đường đã tải trên máy (chỉ cảnh báo, không chặn)
-    kiemCamTheoDuLieu(tuyen.diem, tags, gioiHanTai, 150, 500, () => toi === lan && che !== 'nghi').then(r => {
+    chonTuyen(0);
+    banDo.xemTuyen();
+  }
+  // đặt tuyến đang chọn (chỉ ở màn xem tuyến)
+  function chonTuyen(i) {
+    if (che !== 'xem' || !cacTuyen[i]) return;
+    const t = tuyen = cacTuyen[i], toi = lan;
+    const toiLuc = new Date(Date.now() + t.tg * 1000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    canhTuyen = [canhGoc(), t.them].filter(Boolean).join(' ');
+    thanh(`${den.ten}: ${dinhDangKc(t.dai)} · ${dinhDangTg(t.tg)} · tới khoảng ${toiLuc}`, canhTuyen);
+    banDo.veTuyen(t.diem, den);
+    banDo.vePhu(cacTuyen.map((x, k) => ({ diem: x.diem, i: k })).filter(x => x.i !== i), chonTuyen);
+    veThe(); nutBanDo();
+    // kiểm lần 2 bằng dữ liệu đường đã tải trên máy (chỉ cảnh báo, không chặn); mỗi tuyến kiểm 1 lần
+    if (t.them !== undefined) return;
+    t.them = '';
+    kiemCamTheoDuLieu(t.diem, tags, gioiHanTai, 150, 500, () => toi === lan && che !== 'nghi').then(r => {
       if (toi !== lan || che === 'nghi') return;
-      const them = r.cam.length ? `Dữ liệu bản đồ báo ${r.cam.length} chỗ có thể cấm xe máy (${r.cam[0].lyDo}). Xem biển báo, đừng đi đoạn cấm.` : r.coDuLieu === 0 ? 'Chưa kiểm được đoạn cấm xe máy theo dữ liệu đường (ngoài vùng dữ liệu).' : '';
-      if (them) { canhTuyen = [canhGoc(), them].filter(Boolean).join(' '); if (che === 'dan') canh('⚠ ' + them); else { chu('canhBao', canhTuyen); hien('canhBao', true); } }
+      t.them = r.cam.length ? `Dữ liệu bản đồ báo ${r.cam.length} chỗ có thể cấm xe máy (${r.cam[0].lyDo}). Xem biển báo, đừng đi đoạn cấm.` : r.coDuLieu === 0 ? 'Chưa kiểm được đoạn cấm xe máy theo dữ liệu đường (ngoài vùng dữ liệu).' : '';
+      if (!t.them || tuyen !== t) return;
+      canhTuyen = [canhGoc(), t.them].filter(Boolean).join(' ');
+      if (che === 'dan') canh('⚠ ' + t.them); else { chu('canhBao', canhTuyen); hien('canhBao', true); }
     }).catch(() => {});
+  }
+  // mỗi tuyến 1 thẻ: phút · km · qua đường dài nhất
+  function veThe() {
+    const o = $('cacTuyen'); sach(o);
+    hien('cacTuyen', che === 'xem' && cacTuyen.length > 0);
+    const nhanh = cacTuyen.indexOf(cacTuyen.reduce((a, b) => b.tg < a.tg ? b : a, cacTuyen[0]));
+    cacTuyen.forEach((t, i) => {
+      const b = nutChu('', () => chonTuyen(i), t === tuyen ? 'chon' : '');
+      b.setAttribute('aria-pressed', String(t === tuyen));
+      const dong = (chuDong, the = 'span') => { const x = document.createElement(the); x.textContent = chuDong; b.append(x); };
+      dong(`${dinhDangTg(t.tg)} · ${dinhDangKc(t.dai)}`, 'b');
+      const qua = duongChinh(t);
+      if (qua) dong(`qua ${qua}`);
+      if (i === nhanh && cacTuyen.length > 1) dong('Nhanh nhất', 'em');
+      if (t.caoToc) dong('⚠ có cao tốc');
+      o.append(b);
+    });
   }
   $('dSua').addEventListener('click', () => {
     if (!banDo.coBanDo()) return thanh('Bản đồ chưa sẵn sàng: chạm “Bắt đầu chạy” rồi bấm lại.');
@@ -239,6 +271,7 @@ export function taoDanDuong(P) {
   // ---- dẫn đường ----
   const ghi = (su, c = {}) => ghiMoc({ loai: 'dan_duong', su, den: den && { lat: den.lat, lon: den.lon, ten: den.ten }, ...c });
   function batDan(su) {
+    giuBaoDen = 0;
     canhCao = false; tinhLai = false; daToi = false; cu = null; phien++; clearTimeout(hetGio);
     datChe('dan');
     hien('khungBanDo', true);
@@ -281,7 +314,7 @@ export function taoDanDuong(P) {
     if ((che === 'dan' || che === 'giu') && ghiHuy && !daToi) ghi('huy');
     clearTimeout(hetGio); lan++; phien++; tinhLai = false;
     synth?.cancel();
-    den = tuyen = dan = cu = null; canhTuyen = '';
+    den = tuyen = dan = cu = null; canhTuyen = ''; cacTuyen = [];
     quenTuyen();
     banDo.veTuyen(null, null);
     datChe('nghi'); nutBanDo();
@@ -316,17 +349,21 @@ export function taoDanDuong(P) {
   }
 
   function canh(c) { chu('canhDan', c); hien('canhDan', !!c); }
-  async function tinhLaiTuyen(v, t) {
+  async function tinhLaiTuyen(v, t, conCu) { // conCu: số giây còn lại theo tuyến cũ
     const p = phien;
     tinhLai = true; dan.datTinhLai(t);
     canh('Lệch tuyến, đang tính lại…');
     try {
       if (navigator.onLine === false) throw new Error('mất mạng');
+      noi('Đang tìm đường mới');
       const moi = await tinhTuyen({ lat: v.lat, lon: v.lon, huong: v.huong }, den);
       if (che !== 'dan' || p !== phien) return; // phiên dẫn đường đã dừng/đổi trong lúc chờ
       tuyen = moi; dan = taoDan(moi, THAM_SO, { khongNoiDau: true, lanTinhLai: t }); canhCao = false; canhTuyen = canhGoc();
       banDo.veTuyen(moi.diem, den); nhoTuyen();
-      canh(''); noi('Đã tính lại tuyến.');
+      const them = Math.round((moi.tg - conCu) / 60);
+      canh(them ? `Tuyến mới: ${them > 0 ? '+' : '−'}${Math.abs(them)} phút` : 'Tuyến mới: thời gian không đổi');
+      giuBaoDen = Date.now() + 15000;
+      noi('Đã tính lại tuyến.');
       ghi('tinh_lai', { tuyen: maHoaDuong(moi.diem), dai: moi.dai, tg: moi.tg });
     } catch (e) {
       if (che === 'dan' && p === phien) canh(`Không tính lại được (${e.message ?? e}). Giữ tuyến cũ, sẽ thử lại.`);
@@ -353,8 +390,8 @@ export function taoDanDuong(P) {
       if (n.khoa === 'toi') { chu('cauDan', 'Bạn đã tới nơi.'); clearTimeout(hetGio); hetGio = setTimeout(() => huy(false), 20000); }
     }
     if (!canhCao && r.buoc.caoToc && r.kc <= 1000) { canhCao = true; noi('Phía trước tuyến đi vào cao tốc, xe máy bị cấm.'); canh('⚠ Tuyến có đoạn cao tốc: xe máy bị cấm.'); }
-    if (r.canTinhLai && !tinhLai && !r.toiNoi) tinhLaiTuyen(v, v.t);
-    else if (!r.lac && !tinhLai && !canhCao) canh('');
+    if (r.canTinhLai && !tinhLai && !r.toiNoi) tinhLaiTuyen(v, v.t, r.conTg);
+    else if (!r.lac && !tinhLai && !canhCao && Date.now() > giuBaoDen) canh('');
   }
 
   // mở lại app: tuyến đang giữ hiện lại ngay (chưa dẫn, chờ GPS)
