@@ -6,7 +6,7 @@ export const VN = [102.1, 8.4, 109.6, 23.4]; // minLon, minLat, maxLon, maxLat: 
 const hopLe = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
 const SO = '(-?\\d+(?:\\.\\d+)?)';
 
-export const CACH_LAY_TOA_DO = 'Link này không có tọa độ. Trong Google Maps: giữ tay lên bản đồ để thả ghim → bấm vào ghim → Chia sẻ → Sao chép.';
+export const CACH_LAY_TOA_DO = 'Link không có tọa độ: thả ghim rồi chép lại.';
 // → {lat, lon} | {rutGon} | {loi} | null (không phải tọa độ/link: coi là chữ tìm kiếm)
 export function docToaDo(chu) {
   let s = String(chu ?? '').trim();
@@ -14,7 +14,7 @@ export function docToaDo(chu) {
   // nút Chia sẻ của Google Maps cho link rút gọn (hay kèm tên quán ở trước) → phải nhờ Apps Script mở
   const rg = s.match(/(?:https?:\/\/)?(maps\.app\.goo\.gl|goo\.gl\/maps)\/[\w\-/?=&.%]+/i);
   if (rg) return { rutGon: rg[0].replace(/^(https?:\/\/)?/i, 'https://') };
-  if (/g\.co\/kgs/i.test(s)) return { loi: 'Link này không mở được trong app. Mở trong Safari, tìm lại địa điểm trên Google Maps rồi bấm Chia sẻ → Sao chép liên kết.' };
+  if (/g\.co\/kgs/i.test(s)) return { loi: 'Link này không mở được: chép link từ Google Maps.' };
   s = s.match(/https?:\/\/\S*google\.\S+/i)?.[0] ?? s;
   const goc = s; // link còn nguyên (chưa giải mã) để nhờ mở tiếp
   try { s = decodeURIComponent(s.replace(/\+/g, ' ')); } catch { /* giữ nguyên */ }

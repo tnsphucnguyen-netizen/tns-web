@@ -16,166 +16,224 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   body.vuot { animation: nhay .6s steps(1) infinite; }
   @keyframes nhay { 0% { background: #c00; } 50% { background: #600; } }
-  main { min-height: 92vh; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 8px; padding: 8px; text-align: center; }
-  #toc { font-size: min(52vw, 45vh); font-weight: 800; line-height: .9; color: #ffeb00; font-variant-numeric: tabular-nums; }
+  button, select { font: inherit; font-size: 18px; padding: 12px 14px; border-radius: 12px; border: 1px solid #444; background: #1c1c1e; color: #fff; }
+  button.chon { background: #ffeb00; color: #000; border-color: #ffeb00; }
+  button[hidden], .nutPhu[hidden], p[hidden], div[hidden] { display: none !important; }
+  .nutPhu { display: inline-block; font-size: 16px; padding: 9px 14px; border-radius: 12px; border: 1px solid #444; background: #1c1c1e; color: #fff; text-decoration: none; }
+  .hang { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .ghiChu { font-size: 13px; color: #8e8e93; }
+  a { color: #64b5ff; }
+
+  /* ---- màn chính ---- */
+  main { min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 8px; padding: 8px; text-align: center; }
+  #toc { font-size: min(52vw, 40vh); font-weight: 800; line-height: .9; color: #ffeb00; font-variant-numeric: tabular-nums; }
   body.vuot #toc { color: #fff; }
-  body.vuot #bien { box-shadow: 0 0 0 5px #fff; }
-  body.vuot .dv, body.vuot #trangThai { color: #fff; }
-  .dv { font-size: 22px; color: #bbb; }
-  .xe { font-size: 20px; color: #8fe3ff; margin-top: 2px; }
-  body.vuot .xe { color: #fff; }
-  #bien { width: min(40vw, 26vh); aspect-ratio: 1; border-radius: 50%; background: #fff; color: #000; border: min(4vw, 2.6vh) solid #d60000;
-    display: flex; align-items: center; justify-content: center; font-size: min(18vw, 12vh); font-weight: 800; }
+  #khungToc.mo #toc { opacity: .4; }
+  #saiSo { font-size: 16px; font-weight: 700; color: #ffd24a; }
+  .dv { font-size: 20px; color: #bbb; }
+  .xe { font-size: 18px; color: #8fe3ff; }
+  body.vuot .dv, body.vuot .xe { color: #fff; }
   .hangBien { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
-  #nguon { font-size: 18px; color: #ddd; margin-top: 4px; }
-  #hieuChuan { font-size: 15px; padding: 8px 12px; margin-top: 6px; }
-  #khungHC { width: 100%; border: 2px solid #b35c00; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; align-items: stretch; overflow: hidden; }
-  #khungHC[hidden] { display: none; }
+  #bien { width: min(40vw, 24vh); aspect-ratio: 1; border-radius: 50%; background: #fff; color: #000; border: min(4vw, 2.4vh) solid #d60000; padding: 0;
+    display: flex; align-items: center; justify-content: center; font-size: min(17vw, 11vh); font-weight: 800; line-height: 1; }
+  body.vuot #bien { box-shadow: 0 0 0 5px #fff; }
+  #nguon { font-size: 14px; color: #8e8e93; margin-top: 4px; }
+  .nut { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .nut .hang { width: 100%; }
+  .nut .hang button { flex: 1; min-height: 48px; font-size: 16px; padding: 8px 6px; }
+  #batDau { font-size: 26px; font-weight: 700; background: #0a7a2f; border: 0; width: 92%; padding: 20px; }
+  #danhDau { font-size: 21px; font-weight: 700; background: #b35c00; border: 0; width: 100%; padding: 14px; }
+  #trangThai { font-size: 14px; color: #8e8e93; min-height: 1.3em; }
+  #loiGps { color: #ffd24a; font-weight: 700; margin: 0; }
+  .xemCach { font-size: 15px; padding: 6px 12px; min-height: 44px; border-color: #64b5ff; color: #64b5ff; background: transparent; }
+
+  /* ---- bản đồ ---- */
+  #khungBanDo { position: relative; width: 100%; border-radius: 14px; overflow: hidden; background: #151515; }
+  #banDo { position: absolute; inset: 0; }
+  #khungBanDo .cho { margin: 0; padding: 0 16px; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #8e8e93; font-size: 15px; }
+  #khungBanDo .maplibregl-ctrl-attrib { color: #000; background: #fff; }
+  #khungBanDo .mui { position: absolute; left: 50%; top: 50%; width: 26px; height: 32px; transform: translate(-50%, -50%); pointer-events: none;
+    background: #0a84ff; clip-path: polygon(50% 0, 100% 100%, 50% 76%, 0 100%); filter: drop-shadow(0 0 3px #fff); display: none; z-index: 1; }
+  #khungBanDo.co-ban-do .cho { display: none; }
+  #khungBanDo.co-ban-do .mui { display: block; }
+  #khungBanDo.co-ban-do.tu-do .mui { display: none; }
+  #khungBanDo .tam { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
+    background: linear-gradient(#d60000, #d60000) center / 4px 100% no-repeat, linear-gradient(#d60000, #d60000) center / 100% 4px no-repeat; filter: drop-shadow(0 0 2px #fff); }
+  #khungBanDo .tam[hidden] { display: none; }
+  #khungBanDo:not(.chon) .maplibregl-ctrl, #khungBanDo:not(.chon) .maplibregl-ctrl a { pointer-events: none; } /* không để chạm nhầm link ghi công mở trang khác giữa chuyến */
+  #cumBanDo { position: absolute; right: 8px; bottom: 28px; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  #cumBanDo button { font-size: 16px; padding: 10px 12px; background: rgba(0,0,0,.8); }
+
+  /* ---- bài test đồng hồ xe ---- */
+  #khungHC { width: 100%; border: 2px solid #b35c00; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; align-items: stretch; overflow: hidden; }
   #khungHC p { margin: 0; font-size: 15px; }
   #khungHC > button { padding: 10px; font-size: 17px; }
   #mucHC { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; flex: 1; min-height: 0; }
   #mucHC button { padding: 0; min-height: 0; font-size: min(11vw, 6.5vh); font-weight: 800; background: #ffeb00; color: #000; border: 0; border-radius: 14px; }
   #xongHC { background: #0a7a2f; border: 0; font-weight: 700; }
-  #khungBanDo { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #151515; }
-  #khungBanDo[hidden] { display: none; }
-  #banDo { position: absolute; inset: 0; }
-  #khungBanDo .cho { margin: 0; padding: 0 16px; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #999; font-size: 15px; }
-  #khungBanDo .maplibregl-ctrl-attrib { color: #000; background: #fff; }
-  #khungBanDo .mui { position: absolute; left: 50%; top: 50%; width: 26px; height: 32px; transform: translate(-50%, -50%);
-    background: #0a84ff; clip-path: polygon(50% 0, 100% 100%, 50% 76%, 0 100%); filter: drop-shadow(0 0 3px #fff); display: none; z-index: 1; }
-  #khungBanDo.co-ban-do .cho { display: none; }
-  #khungBanDo.co-ban-do .mui { display: block; }
-  /* đang chạy: vừa đúng 1 màn hình; lưới: [hướng rẽ] / [tốc độ | biển] / bản đồ / [thanh dẫn đường] / [nút] */
+
+  /* ---- thanh tuyến (xem tuyến / giữ tuyến) ---- */
+  #thanhDan { width: 100%; background: #1c1c1e; border-radius: 14px; padding: 8px; text-align: center; }
+  #thanhDan p { margin: 0 0 6px; font-size: 16px; }
+  #canhBao { color: #ffd24a; font-weight: 700; }
+  #cacTuyen { display: flex; gap: 6px; margin-bottom: 6px; }
+  #thanhDan #cacTuyen button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; font-size: 13px; line-height: 1.2; }
+  #thanhDan #cacTuyen button.chon { background: #0a3d91; border-color: #0a84ff; color: #fff; }
+  #cacTuyen b { font-size: 15px; }
+  #cacTuyen span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #cfe3ff; }
+  #cacTuyen em { font-style: normal; font-weight: 700; color: #4cd964; }
+  #thanhDan button { padding: 10px 14px; font-size: 18px; }
+  #thanhDan button, #thanhDan .nutPhu { min-height: 44px; min-width: 56px; } /* đeo găng vẫn bấm được */
+  #thanhDan .hang:has(#moGoogle:not([hidden])) > * { font-size: 15px; padding: 8px 10px; }
+  #thanhDan #nhacGoogle { margin: 4px 0 0; font-size: 12px; }
+  #dBatDau { background: #0a7a2f; border: 0; font-weight: 700; }
+  #dChon { background: #0a84ff; border: 0; font-weight: 700; }
+  #etaDan { display: none; }
+  #huongRe { display: none; }
+
+  /* ---- đang chạy, không dẫn đường: "xem tốc độ" gọn ---- */
   body.chay main { height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     min-height: 0; display: grid; gap: 6px; padding: 6px; align-items: center; justify-items: center;
-    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "re re" "toc bien" "ban ban" "thanh thanh" "nut nut"; }
-  body.chay #huongRe { grid-area: re; } body.chay #khungToc { grid-area: toc; } body.chay .hangBien { grid-area: bien; }
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "toc bien" "ban ban" "thanh thanh" "nut nut"; }
+  body.chay #khungToc { grid-area: toc; } body.chay .hangBien { grid-area: bien; }
   body.chay #khungBanDo, body.chay #khungHC { grid-area: ban; width: 100%; height: 100%; min-height: 120px; }
   body.chay #thanhDan { grid-area: thanh; } body.chay .nut { grid-area: nut; }
   body.chay #toc { font-size: min(36vw, 18vh); }
   body.chay #bien { width: min(25vw, 13vh); font-size: min(11vw, 6.5vh); border-width: min(2.4vw, 1.3vh); }
   body.chay #nguon { font-size: 12px; max-width: 30vw; line-height: 1.2; max-height: 3.6em; overflow: hidden; margin-top: 2px; }
   body.chay .dv { font-size: 16px; }
-  body.dan #toc { font-size: min(30vw, 14vh); }
-  body.dan #bien { width: min(21vw, 11vh); font-size: min(9.5vw, 5.5vh); }
-  body.dan #nguon, body.dan .dv, body.dan #danDuong { display: none; }
-  body.chay #danhDau { padding: 14px; font-size: 22px; }
-  body.chay #danDuong, body.chay #hieuChuan { font-size: 15px; padding: 8px 12px; margin-top: 4px; }
+
+  /* ---- đang dẫn đường: bản đồ toàn màn hình, ô nổi ---- */
+  body.dan { padding: 0; }
+  body.dan main { --thanh: calc(62px + env(safe-area-inset-bottom)); --noi: calc(var(--thanh) + 10px);
+    position: fixed; inset: 0; height: auto; display: block; padding: 0; }
+  body.dan #khungBanDo { position: absolute; inset: 0; border-radius: 0; height: 100%; }
+  body.dan #khungBanDo .maplibregl-ctrl-bottom-right { bottom: var(--thanh); }
   body.dan #khungBanDo .mui { top: 67.5%; }
-  #khungBanDo .tam { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
-    background: linear-gradient(#d60000, #d60000) center / 4px 100% no-repeat, linear-gradient(#d60000, #d60000) center / 100% 4px no-repeat; filter: drop-shadow(0 0 2px #fff); }
-  #khungBanDo .tam[hidden] { display: none; }
-  #khungBanDo .mui { pointer-events: none; }
-  #khungBanDo:not(.chon) .maplibregl-ctrl, #khungBanDo:not(.chon) .maplibregl-ctrl a { pointer-events: none; } /* không để chạm nhầm link ghi công mở trang khác giữa chuyến */
-  #khungBanDo.co-ban-do.tu-do .mui { display: none; }
-  #cumBanDo { position: absolute; right: 8px; bottom: 28px; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-  #cumBanDo button { font-size: 16px; padding: 10px 12px; background: rgba(0,0,0,.8); }
-  #cumBanDo button[hidden] { display: none; }
-  #huongRe { display: none; width: 100%; background: #0a3d91; border-radius: 12px; padding: 6px 10px; text-align: left; align-items: center; gap: 10px; flex-wrap: wrap; }
-  body.dan #huongRe { display: flex; }
+  body.dan #cumBanDo { bottom: calc(var(--noi) + 94px); }
+  body.dan #huongRe { display: flex; position: absolute; z-index: 4; left: calc(6px + env(safe-area-inset-left)); right: calc(6px + env(safe-area-inset-right)); top: calc(6px + env(safe-area-inset-top));
+    background: rgba(10,61,145,.96); border-radius: 14px; padding: 8px 10px; text-align: left; align-items: center; gap: 10px; flex-wrap: wrap; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+  body.dan #khungToc { position: absolute; z-index: 4; left: calc(8px + env(safe-area-inset-left)); bottom: var(--noi); width: 148px; height: 148px; border-radius: 50%;
+    background: rgba(0,0,0,.86); border: 3px solid #333; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+  body.dan #toc { font-size: 84px; }
+  body.dan #toc.ba { font-size: 64px; }
+  body.dan .dv { font-size: 14px; line-height: 1; }
+  body.dan #saiSo { font-size: 14px; line-height: 1; }
+  body.dan #xe { font-size: 12px; }
+  body.dan .hangBien { position: absolute; z-index: 4; left: calc(164px + env(safe-area-inset-left)); bottom: var(--noi); }
+  body.dan #bien { width: 84px; height: 84px; font-size: 36px; border-width: 9px; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+  body.dan #nguon { display: none; }
+  body.dan #thanhDan { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; height: var(--thanh); border-radius: 16px 16px 0 0; background: rgba(20,20,22,.96);
+    padding: 6px calc(10px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(10px + env(safe-area-inset-left)); display: flex; align-items: center; gap: 10px; }
+  body.dan #tomTat, body.dan #canhBao, body.dan #cacTuyen, body.dan #nhacGoogle { display: none; }
+  body.dan #etaDan { display: block; flex: 1; margin: 0; font-size: 20px; font-weight: 700; text-align: left; order: 2; }
+  body.dan #thanhDan .hang { order: 1; flex: none; }
+  body.dan #dHuy { width: 46px; min-width: 46px; height: 46px; border-radius: 50%; padding: 0; font-size: 20px; }
+  body.dan .nut { position: absolute; z-index: 4; right: calc(8px + env(safe-area-inset-right)); bottom: calc(var(--noi) + 22px); width: auto; align-items: flex-end; } /* chừa dòng ghi công */
+  body.dan .nut .hang, body.dan #batDau { display: none; }
+  body.dan #danhDau { width: 60px; height: 60px; border-radius: 50%; padding: 0; font-size: 0; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+  body.dan #danhDau::before { content: "⚑"; font-size: 28px; }
+  body.dan #baoNoi { position: fixed; z-index: 5; left: calc(8px + env(safe-area-inset-left)); bottom: calc(var(--noi) + 156px); max-width: min(52vw, 300px);
+    display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  body.dan #trangThai, body.dan #loiGps { background: rgba(0,0,0,.88); color: #ffd24a; border-radius: 10px; padding: 4px 8px; margin: 0; text-align: left; }
+  body.dan #trangThai:not(.loi) { display: none; }
+  body.dan #cumBanDo { right: calc(8px + env(safe-area-inset-right)); }
+  body.dan #khungBanDo .maplibregl-ctrl-bottom-right { right: env(safe-area-inset-right); }
+  /* vượt tốc độ: bản đồ che nền nên viền đỏ quanh màn hình và ô tốc độ đỏ */
+  body.dan.vuot main::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border: 10px solid #e00; animation: vien .6s steps(1) infinite; }
+  body.dan.vuot #khungToc { background: #c00; border-color: #fff; }
+  @keyframes vien { 50% { border-color: #900; } }
   #mui { width: min(19vw, 10vh); height: min(19vw, 10vh); flex: none; color: #fff; }
   #mui svg { width: 100%; height: 100%; display: block; }
   .chuRe { flex: 1; min-width: 0; }
-  #kc { font-size: min(11vw, 6vh); font-weight: 800; line-height: 1.05; }
+  #kc { font-size: min(12vw, 6.5vh); font-weight: 800; line-height: 1.05; }
   #tenDuong { font-size: min(5.5vw, 3.2vh); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #tiengDan { padding: 6px 10px; font-size: 22px; flex: none; }
   #cauDan { flex-basis: 100%; margin: 0; font-size: 14px; color: #cfe3ff; }
+  #cauDan:empty { display: none; }
   #canhDan { flex-basis: 100%; margin: 0; font-size: 15px; font-weight: 700; color: #ffd24a; }
-  #canhDan[hidden], #canhBao[hidden] { display: none; }
-  #thanhDan { width: 100%; background: #1c1c1c; border-radius: 12px; padding: 8px; text-align: center; }
-  #thanhDan[hidden] { display: none; }
-  #thanhDan p { margin: 0 0 6px; font-size: 16px; }
-  #canhBao { color: #ffd24a; font-weight: 700; }
-  #cacTuyen { display: flex; gap: 6px; margin-bottom: 6px; }
-  #cacTuyen[hidden] { display: none; }
-  #thanhDan #cacTuyen button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; font-size: 13px; line-height: 1.2; }
-  #thanhDan #cacTuyen button.chon { background: #0a3d91; border-color: #0a84ff; color: #fff; }
-  #cacTuyen b { font-size: 15px; }
-  #cacTuyen span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #cfe3ff; }
-  #cacTuyen em { font-style: normal; font-weight: 700; color: #4cd964; }
-  body.dan #tomTat, body.dan #canhBao { display: none; }
-  body.dan #thanhDan { padding: 4px; background: none; } body.dan #thanhDan .hang { gap: 0; }
-  .nutPhu { display: inline-block; font-size: 16px; padding: 9px 14px; border-radius: 10px; border: 1px solid #555; background: #1c1c1c; color: #fff; text-decoration: none; }
-  .nutPhu[hidden] { display: none; }
-  #thanhDan #nhacGoogle { margin: 4px 0 0; font-size: 12px; }
-  #thanhDan button { padding: 10px 14px; font-size: 18px; }
-  #thanhDan button, #thanhDan .nutPhu { min-height: 44px; min-width: 56px; } /* đeo găng vẫn bấm được */
-  #thanhDan .hang:has(#moGoogle:not([hidden])) > * { font-size: 15px; padding: 8px 10px; }
-  #thanhDan .hang:has(#moGoogle:not([hidden])) > [hidden] { display: none; }
-  #dBatDau { background: #0a7a2f; border: 0; font-weight: 700; }
-  #dChon { background: #0a84ff; border: 0; font-weight: 700; }
-  #panelDich #timGoogle { display: block; text-align: center; margin-top: 8px; font-size: 19px; padding: 13px; border-color: #0a84ff; }
-  #choDan { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.93); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; overflow: auto; text-align: center;
-    padding: calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom)); }
-  #choDan[hidden] { display: none; }
-  #choDan p { margin: 0; font-size: 18px; color: #ffd24a; min-height: 1.3em; }
+
+  #bangBien { position: fixed; z-index: 25; left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom));
+    background: #1c1c1e; border: 1px solid #444; border-radius: 16px; padding: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.6); }
+  body.dan #bangBien { bottom: calc(230px + env(safe-area-inset-bottom)); }
+  .dauBien { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .dauBien button { min-width: 44px; min-height: 44px; }
+  #nutBien { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #nutBien button { min-height: 54px; font-size: 24px; font-weight: 800; }
+  #nutBien .rong { grid-column: 1 / -1; font-size: 19px; }
+
+  /* ---- các bảng phủ: chọn điểm, dán, cài đặt, cẩm nang ---- */
+  .bang { position: fixed; inset: 0; z-index: 20; background: #000; overflow-y: auto; text-align: left;
+    padding: 0 calc(12px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
+  .dauBang { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: #000; padding: calc(8px + env(safe-area-inset-top)) 0 6px; z-index: 1; }
+  .dauBang h2 { margin: 0; font-size: 22px; }
+  .dauBang button { min-width: 48px; min-height: 48px; }
+  .bang h3 { font-size: 15px; margin: 18px 0 8px; color: #ffeb00; display: flex; justify-content: space-between; align-items: center; scroll-margin-top: calc(70px + env(safe-area-inset-top)); }
+  .bang h3 button { font-size: 16px; min-width: 44px; min-height: 44px; padding: 4px 10px; }
+  .bang select { width: 100%; }
+  .bang label { display: flex; align-items: center; gap: 12px; font-size: 17px; min-height: 48px; }
+  input[type=checkbox] { width: 26px; height: 26px; flex: none; }
+  input[type=url], input[type=password], input[type=search] { width: 100%; font: inherit; font-size: 17px; padding: 12px; border-radius: 12px; border: 1px solid #444; background: #1c1c1e; color: #fff; margin-bottom: 8px; }
+  #panelDich #timGoogle { display: block; text-align: center; margin-top: 4px; font-size: 19px; padding: 13px; border-color: #0a84ff; }
+  #loiTim { font-size: 15px; color: #ffd24a; margin: 4px 0; }
+  #ketQuaTim { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+  #ketQuaTim .kq, #ungVien .kq { text-align: left; font-size: 17px; min-height: 48px; }
+  #ketQuaTim .kq span, #ungVien .kq span { font-size: 14px; color: #aaa; }
+  .diemLuu { display: inline-flex; gap: 2px; }
+  #choDan { z-index: 30; padding-top: calc(12px + env(safe-area-inset-top)); background: rgba(0,0,0,.93); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; text-align: center; }
+  #loiDan { margin: 0; font-size: 18px; color: #ffd24a; min-height: 1.3em; }
   #danDiem { font-size: 24px; font-weight: 800; background: #0a84ff; border: 0; border-radius: 16px; padding: 26px 18px; width: min(100%, 440px); flex: none; }
-  #anhDan { width: min(100%, 300px); flex: none; } #anhDan svg { width: 100%; display: block; }
-  #anhDan[hidden] { display: none; }
   #boDan { min-width: 140px; min-height: 48px; flex: none; }
   #ungVien { display: flex; flex-direction: column; gap: 6px; width: min(100%, 440px); flex: none; }
   #ungVien:empty { display: none; }
-  #ungVien .kq { text-align: left; font-size: 17px; min-height: 48px; }
-  #ungVien .kq span { font-size: 14px; color: #aaa; }
-  #panelDich { position: fixed; inset: 0; z-index: 20; background: #000; overflow-y: auto; padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); }
-  #panelDich[hidden] { display: none; }
-  #panelDich .dauKhung { display: flex; justify-content: space-between; align-items: center; }
-  #panelDich input { width: 100%; font: inherit; font-size: 18px; padding: 12px; border-radius: 10px; border: 1px solid #555; background: #1c1c1c; color: #fff; }
-  #ketQuaTim { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
-  #ketQuaTim .kq { text-align: left; font-size: 17px; }
-  #ketQuaTim .kq span { font-size: 14px; color: #aaa; }
-  .diemLuu { display: inline-flex; gap: 2px; }
-  #trangThai { font-size: 16px; color: #aaa; min-height: 1.4em; }
-  input[type=url], input[type=password] { font: inherit; font-size: 16px; padding: 12px; border-radius: 10px; border: 1px solid #555; background: #1c1c1c; color: #fff; width: 100%; }
-  #bangHC table { border-collapse: collapse; width: 100%; margin: 8px 0; }
-  label { display: flex; align-items: center; gap: 10px; font-size: 18px; }
-  input[type=checkbox] { width: 26px; height: 26px; }
-  #bangHC td, #bangHC th { border: 1px solid #444; padding: 6px; font-size: 15px; }
-  #bangHC tr.dat td:last-child { color: #4cd964; font-weight: 700; }
-  #bangHC tr.loai td:last-child { color: #ff9a8a; text-align: left; }
-  button, select { font: inherit; font-size: 18px; padding: 12px 14px; border-radius: 10px; border: 1px solid #555; background: #1c1c1c; color: #fff; }
-  button.chon { background: #ffeb00; color: #000; border-color: #ffeb00; }
-  #batDau { font-size: 26px; font-weight: 700; background: #0a7a2f; border: 0; width: 90%; padding: 18px; }
-  .nut { width: 100%; }
-  .hang { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  section { padding: 14px 12px; border-top: 1px solid #333; }
-  #danhDau { font-size: 24px; font-weight: 700; background: #b35c00; border: 0; width: 90%; padding: 22px; }
-  .chuyen { border: 1px solid #333; border-radius: 10px; padding: 10px; margin-top: 10px; }
+  #panelCamNang { z-index: 40; line-height: 1.5; font-size: 16px; padding-bottom: 70vh; } /* mục cuối cũng cuộn lên đầu được */
+  #panelCamNang section { border-top: 1px solid #333; padding: 6px 0; scroll-margin-top: calc(66px + env(safe-area-inset-top)); }
+  #panelCamNang h3 { font-size: 17px; }
+  #panelCamNang ol, #panelCamNang ul { padding-left: 20px; margin: 6px 0; }
+  #mucLuc { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  #mucLuc button { font-size: 15px; padding: 8px 10px; min-height: 44px; }
+  #panelCamNang svg { width: min(100%, 320px); display: block; margin: 8px 0; }
   #tepXuat a { color: #ffeb00; display: block; padding: 8px 0; }
-  h2 { font-size: 17px; margin: 0 0 10px; color: #ffeb00; }
-  .ghiChu { font-size: 14px; color: #999; }
+  .chuyen { border: 1px solid #333; border-radius: 12px; padding: 10px; margin-top: 10px; }
+  #bangHC table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+  #bangHC td, #bangHC th { border: 1px solid #444; padding: 6px; font-size: 14px; }
+  #bangHC tr.dat td:last-child { color: #4cd964; font-weight: 700; }
+  #bangHC tr.loai td:last-child { color: #ff9a8a; }
+
   @media (orientation: landscape) {
-    main { flex-direction: row; flex-wrap: wrap; }
-    #toc { font-size: min(32vw, 62vh); }
-    #bien { width: min(24vw, 46vh); font-size: min(11vw, 21vh); }
-    body.chay main { grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto;
-      grid-template-areas: "re re ban" "toc bien ban" "thanh thanh ban" "nut nut ban"; }
-    body.chay #toc { font-size: min(21vw, 46vh); }
-    body.chay #bien { width: min(18vw, 40vh); font-size: min(8vw, 18vh); }
-    body.dan main { grid-template-columns: minmax(0, 1fr) auto minmax(0, 50vw); }
-    body.dan #toc { font-size: min(17vw, 34vh); }
-    body.dan #bien { width: min(14vw, 28vh); font-size: min(6.5vw, 13vh); }
-    body.dan #cauDan { display: none; }
-    body.dan #danhDau { padding: 8px; font-size: 18px; }
-    body.dan #hieuChuan { font-size: 14px; padding: 8px 12px; margin-top: 0; }
-    body.dan #trangThai { font-size: 12px; }
-    body.dan #thanhDan button { padding: 8px 14px; font-size: 16px; }
-    body.chay #nguon { max-width: 22vw; max-height: 2.4em; }
-    /* màn xem tuyến (ngang): thanh tuyến cao, thu số và nút lại để không đè nhau */
+    body:not(.dan):not(.chay) main { flex-direction: row; flex-wrap: wrap; }
+    #toc { font-size: min(30vw, 56vh); }
+    #bien { width: min(22vw, 42vh); font-size: min(10vw, 19vh); }
+    body.chay:not(.dan) main { grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: "toc bien ban" "thanh thanh ban" "nut nut ban"; }
+    body.chay:not(.dan) #toc { font-size: min(21vw, 42vh); }
+    body.chay:not(.dan) #bien { width: min(18vw, 36vh); font-size: min(8vw, 16vh); }
+    body.chay:not(.dan) #nguon { max-width: 22vw; max-height: 2.4em; }
+    body.chay:not(.dan) #khungBanDo, body.chay:not(.dan) #khungHC { align-self: stretch; }
+    body.chay:not(.dan) .nut, body.chay:not(.dan) #thanhDan { width: 0; min-width: 100%; } /* chữ dài không được nới cột, kẻo bản đồ bị bóp */
+    body.chay:not(.dan) .nut .hang button { font-size: 14px; }
+    body.chay:not(.dan) #danhDau { padding: 10px; font-size: 18px; }
+    /* màn xem tuyến: thanh tuyến cao, thu số và nút lại để không đè nhau */
     body.chay:has(#moGoogle:not([hidden])) main { grid-template-columns: minmax(0, 1fr) auto minmax(0, 52vw); }
-    body.chay:has(#moGoogle:not([hidden])) #toc { font-size: min(13vw, 26vh); }
-    body.chay:has(#moGoogle:not([hidden])) #bien { width: min(11vw, 24vh); font-size: min(5vw, 11vh); }
-    body.chay:has(#moGoogle:not([hidden])) .dv, body.chay:has(#moGoogle:not([hidden])) .nut .hang { display: none; }
-    body.chay:has(#moGoogle:not([hidden])) #trangThai, body.chay:has(#moGoogle:not([hidden])) #nguon { font-size: 11px; }
+    body.chay:has(#moGoogle:not([hidden])) #toc { font-size: min(13vw, 24vh); }
+    body.chay:has(#moGoogle:not([hidden])) #bien { width: min(11vw, 22vh); font-size: min(5vw, 10vh); }
+    body.chay:has(#moGoogle:not([hidden])) .dv, body.chay:has(#moGoogle:not([hidden])) .nut .hang, body.chay:has(#cacTuyen:not([hidden])) #nguon { display: none; }
+    body.chay:has(#moGoogle:not([hidden])) #trangThai { font-size: 11px; }
     body.chay:has(#moGoogle:not([hidden])) #thanhDan p { font-size: 14px; margin-bottom: 4px; }
-    body.chay:has(#moGoogle:not([hidden])) #thanhDan #nhacGoogle { font-size: 11px; margin-bottom: 0; }
-    body.chay:has(#cacTuyen:not([hidden])) #nguon { display: none; }
-    body.chay:has(#moGoogle:not([hidden])) #danhDau { padding: 6px; font-size: 17px; }
-    body.chay #khungBanDo, body.chay #khungHC { align-self: stretch; }
-    /* chữ dài không được nới cột, kẻo bản đồ bị bóp */
-    body.chay .nut, body.chay #thanhDan, body.chay #huongRe { width: 0; min-width: 100%; }
-    #kc { font-size: min(7vw, 12vh); } #mui { width: min(11vw, 21vh); height: min(11vw, 21vh); } #tenDuong { font-size: min(3.4vw, 6.5vh); }
+    body.chay:has(#moGoogle:not([hidden])) #danhDau { padding: 6px; font-size: 16px; }
+    /* dẫn đường ngang: hướng rẽ bên trái, xe lệch phải để thấy đường phía trước */
+    body.dan #huongRe { right: auto; width: min(46vw, 420px); }
+    #bangBien { left: 46%; }
+    body.dan #bangBien { left: 42%; bottom: calc(70px + env(safe-area-inset-bottom)); }
+    #nutBien button { min-height: 46px; }
+    body.dan #khungBanDo .mui { left: 65%; }
+    body.dan #khungToc { width: 128px; height: 128px; }
+    body.dan #toc { font-size: 72px; }
+    body.dan #toc.ba { font-size: 54px; }
+    body.dan .hangBien { left: calc(144px + env(safe-area-inset-left)); }
+    body.dan #cauDan { display: none; }
+    body.dan #baoNoi { bottom: calc(var(--noi) + 136px); max-width: 40vw; }
+    #kc { font-size: min(7vw, 12vh); } #mui { width: min(11vw, 20vh); height: min(11vw, 20vh); } #tenDuong { font-size: min(3.4vw, 6.5vh); }
   }
 </style>
 </head>
@@ -187,109 +245,143 @@
     <button id="tiengDan" aria-label="Tắt tiếng chỉ đường">🔊</button>
     <p id="cauDan"></p><p id="canhDan" hidden></p>
   </div>
-  <div id="khungToc"><div id="toc">--</div><div class="dv" id="dv">km/h</div><div class="xe" id="xe" hidden></div></div>
-  <div class="hangBien"><div id="bien" role="img" aria-label="Giới hạn tốc độ">50</div><div id="nguon"></div></div>
+  <div id="khungToc"><div id="toc">--</div><div class="dv" id="dv">km/h</div><div id="saiSo" hidden></div><div class="xe" id="xe" hidden></div></div>
+  <div class="hangBien"><button id="bien" aria-label="Giới hạn tốc độ, chạm để chọn theo biển">50</button><div id="nguon"></div></div>
   <div id="khungHC" hidden>
-    <p>Giữ đều ~10 giây rồi chạm số <b>đồng hồ xe</b> đang chỉ · chỉ chạy đúng luật, chạm nhanh, không nhìn máy lâu</p>
+    <p><b>Chạm số đồng hồ xe đang chỉ</b></p>
     <div id="mucHC"><button data-v="30">30</button><button data-v="40">40</button><button data-v="50">50</button><button data-v="60">60</button></div>
     <p id="traHC" role="status">Chưa ghi mốc nào.</p>
     <button id="xongHC">Xong – xem bảng</button>
   </div>
-  <div id="khungBanDo" hidden><div id="banDo"></div><span class="mui" aria-hidden="true"></span><span class="tam" id="tamBan" hidden aria-hidden="true"></span><p class="cho">Bản đồ hiện khi có vị trí GPS</p>
+  <div id="khungBanDo" hidden><div id="banDo"></div><span class="mui" aria-hidden="true"></span><span class="tam" id="tamBan" hidden aria-hidden="true"></span><p class="cho">Đang chờ bản đồ…</p>
     <div id="cumBanDo"><button id="xemCa" hidden>⤢ Xem toàn tuyến</button><button id="veViTri" hidden>⦿ Về vị trí của tôi</button></div></div>
   <div id="thanhDan" hidden>
     <p id="tomTat" role="status"></p><p id="canhBao" hidden></p>
     <div id="cacTuyen" role="group" aria-label="Chọn tuyến" hidden></div>
-    <div class="hang"><button id="dBatDau" hidden>▶ Bắt đầu đi</button><button id="dTinhLai" hidden>↻ Tính lại</button><button id="dSua" hidden>📍 Chỉnh ghim</button><button id="dChon" hidden>✔ Chọn điểm giữa</button><button id="dLuu" hidden>☆ Lưu vào Điểm của tôi</button><button id="dHuy">Hủy</button><a id="moGoogle" class="nutPhu" target="_blank" rel="noopener" hidden>Mở bằng Google Maps</a></div>
-    <p id="nhacGoogle" class="ghiChu" hidden>Khi mở Google Maps, TNS MAPS tạm ngừng đo tốc độ và hộp đen</p>
+    <p id="etaDan" role="status"></p>
+    <div class="hang"><button id="dBatDau" hidden>▶ Dẫn đường</button><button id="dTinhLai" hidden>↻ Tính lại</button><button id="dSua" hidden>📍 Chỉnh ghim</button><button id="dChon" hidden>✔ Chọn điểm giữa</button><button id="dLuu" hidden>☆ Lưu điểm</button><button id="dHuy">Hủy</button><a id="moGoogle" class="nutPhu" target="_blank" rel="noopener" hidden>Mở bằng Google Maps</a></div>
+    <p id="nhacGoogle" class="ghiChu" hidden>Mở Google Maps: TNS Maps tạm ngừng đo tốc độ và hộp đen</p>
   </div>
   <div class="nut">
     <button id="batDau">▶ Bắt đầu chạy</button>
-    <button id="danhDau" hidden>⚑ Đánh dấu sự cố</button>
-    <div class="hang"><button id="danDuong" hidden>🧭 Dẫn đường</button><button id="hieuChuan" hidden>🧪 Bài test đồng hồ xe</button></div>
-    <div id="trangThai">Chạm “Bắt đầu chạy” một lần trước khi đi.</div>
+    <button id="danhDau" hidden aria-label="Đánh dấu sự cố">⚑ Đánh dấu sự cố</button>
+    <div class="hang"><button id="danDuong" hidden>🧭 Dẫn đường</button><button id="nutCaiDat">⚙ Cài đặt</button><button id="nutCamNang">ⓘ Cẩm nang</button></div>
+    <div id="baoNoi"><p id="loiGps" role="alert" hidden></p><div id="trangThai"></div></div>
   </div>
 </main>
 
-<div id="panelDich" hidden role="dialog" aria-label="Chọn điểm đến">
-  <div class="dauKhung"><h2>Đi đâu?</h2><button id="dongDich" aria-label="Đóng">✕</button></div>
-  <input id="oTim" type="search" placeholder="Tìm địa điểm, dán link Google Maps hoặc tọa độ" aria-label="Tìm điểm đến" autocomplete="off" autocapitalize="off" enterkeyhint="search">
-  <p id="loiTim" class="ghiChu" role="status"></p>
-  <a id="timGoogle" class="nutPhu" target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&amp;map_action=map">🗺 Chọn trên Google Maps</a>
-  <p id="nhacTim" class="ghiChu">Trong Google Maps: bấm (hoặc giữ) điểm → Chia sẻ → Sao chép liên kết → quay về TNS MAPS → Dán.</p>
-  <div id="ketQuaTim"></div>
-  <div id="khungDiemLuu" hidden><p class="ghiChu">Điểm của tôi</p><div id="diemLuu" class="hang"></div></div>
-  <div class="hang"><button id="chonBanDo">📍 Chọn trên bản đồ</button></div>
-  <p class="ghiChu">Chỉ chữ bạn gõ (kèm vị trí hiện tại để ưu tiên chỗ gần) gửi tới Photon (komoot); điểm đi và điểm đến gửi tới máy tính tuyến Valhalla của FOSSGIS; link rút gọn Google Maps gửi tới Apps Script của chính bạn để mở. “Điểm của tôi” chỉ nằm trên máy này. Dịch vụ miễn phí, có thể chậm hoặc ngừng. Dữ liệu © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap">Sửa bản đồ</a>.</p>
+<div id="bangBien" hidden role="dialog" aria-label="Biển tốc độ">
+  <div class="dauBien"><b>Biển ngoài đường ghi</b><button id="dongBien" aria-label="Đóng">✕</button></div>
+  <div id="nutBien">
+    <button data-v="30">30</button><button data-v="40">40</button><button data-v="50">50</button>
+    <button data-v="60">60</button><button data-v="70">70</button><button data-v="80">80</button><button data-v="0" class="rong">Theo luật</button>
+  </div>
 </div>
 
-<div id="choDan" hidden role="dialog" aria-label="Dán điểm từ Google Maps">
+<div id="panelDich" class="bang" hidden role="dialog" aria-label="Chọn điểm đến">
+  <div class="dauBang"><h2>Đi đâu?</h2><button id="dongDich" aria-label="Đóng">✕</button></div>
+  <input id="oTim" type="search" placeholder="Địa điểm, link hoặc tọa độ" aria-label="Tìm điểm đến" autocomplete="off" autocapitalize="off" enterkeyhint="search">
+  <a id="timGoogle" class="nutPhu" target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&amp;map_action=map">🗺 Chọn trên Google Maps</a>
+  <p id="loiTim" role="status"></p>
+  <div id="ketQuaTim"></div>
+  <div id="khungDiemLuu" hidden><h3>Điểm của tôi</h3><div id="diemLuu" class="hang"></div></div>
+  <div class="hang" style="margin-top:12px"><button id="chonBanDo">📍 Chọn trên bản đồ</button></div>
+  <p class="ghiChu" style="margin-top:20px">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap">Sửa bản đồ</a> · tìm: Photon · tuyến: Valhalla (FOSSGIS)</p>
+</div>
+
+<div id="choDan" class="bang" hidden role="dialog" aria-label="Dán điểm từ Google Maps">
   <button id="danDiem">📋 Dán điểm từ Google Maps</button>
   <p id="loiDan" role="status"></p>
   <div id="ungVien"></div>
-  <div id="anhDan" hidden><svg viewBox="0 0 300 118" role="img" aria-label="Trong Google Maps: giữ tay lên bản đồ để thả ghim, bấm vào ghim, Chia sẻ, Sao chép" fill="#fff" font-size="13" text-anchor="middle">
-    <rect x="4" y="4" width="86" height="76" rx="10" fill="#223"/><path d="M4 56 L90 30 M36 4 L52 80" stroke="#445" stroke-width="5" fill="none"/>
-    <path d="M47 52 C44 44 36 40 36 30 A11 11 0 1 1 58 30 C58 40 50 44 47 52 Z" fill="#d60000"/><circle cx="47" cy="30" r="4"/>
-    <circle cx="47" cy="56" r="13" fill="none" stroke="#ffd24a" stroke-width="3"/><text x="47" y="96">1. Giữ tay</text><text x="47" y="112">để thả ghim</text>
-    <text x="102" y="46" font-size="20">›</text>
-    <rect x="114" y="22" width="84" height="40" rx="20" fill="#0a84ff"/><text x="156" y="47">⇪ Chia sẻ</text><text x="156" y="96">2. Bấm ghim</text><text x="156" y="112">→ Chia sẻ</text>
-    <text x="206" y="46" font-size="20">›</text>
-    <rect x="216" y="22" width="80" height="40" rx="10" fill="#0a84ff"/><text x="256" y="47">⧉ Chép</text><text x="256" y="96">3. Sao chép</text>
-  </svg></div>
   <button id="boDan">Bỏ</button>
 </div>
 
-<section>
-  <h2>Giới hạn tốc độ (đặt trước khi đi, hoặc khi dừng)</h2>
-  <div class="hang">
-    <select id="loaiXe" aria-label="Loại xe"><option value="moto">Xe máy trên 50 cc</option><option value="ganmay">Xe gắn máy ≤ 50 cc / điện nhỏ</option></select>
-    <select id="khuVuc" aria-label="Khu vực"><option value="trong">Trong khu đông dân cư</option><option value="ngoai">Ngoài khu đông dân cư</option></select>
-    <select id="loaiDuong" aria-label="Loại đường"><option value="B">Hai chiều, hoặc một chiều 1 làn</option><option value="A">Đường đôi, hoặc một chiều từ 2 làn</option></select>
-  </div>
-  <p class="ghiChu">Gặp biển tốc độ thì bấm đúng số trên biển; qua hết đoạn đó bấm “Theo luật”.</p>
-  <div class="hang" id="nutBien">
-    <button data-v="0">Theo luật</button><button data-v="30">30</button><button data-v="40">40</button><button data-v="50">50</button>
-    <button data-v="60">60</button><button data-v="70">70</button><button data-v="80">80</button>
-  </div>
-</section>
+<div id="panelCaiDat" class="bang" hidden role="dialog" aria-label="Cài đặt">
+  <div class="dauBang"><h2>⚙ Cài đặt</h2><button id="dongCaiDat" aria-label="Đóng">✕</button></div>
 
-<section>
-  <h2>Hộp đen hành trình</h2>
+  <h3>Biển tốc độ <button type="button" data-cn="bien">ⓘ</button></h3>
+  <div class="hang"><button id="moBien">Chọn số theo biển ngoài đường</button></div>
+  <h3>Xe và đường</h3>
+  <p><select id="loaiXe" aria-label="Loại xe"><option value="moto">Xe máy trên 50 cc</option><option value="ganmay">Xe gắn máy ≤ 50 cc / điện nhỏ</option></select></p>
+  <p><select id="khuVuc" aria-label="Khu vực"><option value="trong">Trong khu đông dân cư</option><option value="ngoai">Ngoài khu đông dân cư</option></select></p>
+  <p><select id="loaiDuong" aria-label="Loại đường"><option value="B">Hai chiều, hoặc một chiều 1 làn</option><option value="A">Đường đôi, hoặc một chiều từ 2 làn</option></select></p>
+
+  <h3>Chuyến đã ghi <button type="button" data-cn="hop-den">ⓘ</button></h3>
   <div class="hang"><button id="xemChuyen">Xem chuyến đã ghi</button></div>
   <div id="tepXuat" role="status"></div>
   <div id="dsChuyen"></div>
-</section>
 
-<section>
-  <h2>Bài test đồng hồ xe</h2>
-  <p class="ghiChu">Đồng hồ xe máy thường chỉ cao hơn tốc độ thật vài km/h. Khi đang chạy bấm “Bài test”, rồi chạm số xe đang chỉ đúng lúc nó ổn định. App chỉ giữ mốc hợp lệ và hiện thêm dòng nhỏ “đồng hồ xe ≈ N”; số lớn vẫn là tốc độ thật.</p>
-  <ol class="ghiChu">
-    <li>Giữ đều 30 / 40 / 50 / 60 theo đồng hồ xe, mỗi mức ~10 giây rồi chạm số. Đi và về mỗi mức 1 lần.</li>
-    <li>Tăng từ 20 lên 50 rồi giảm.</li>
-    <li>Dừng đèn đỏ.</li>
-    <li>Đi qua đoạn mất GPS (hầm, dưới cầu) nếu có.</li>
-  </ol>
-  <p class="ghiChu"><b>An toàn:</b> chỉ chạy đúng luật, chạm nhanh, không nhìn máy lâu.</p>
-  <div class="hang"><button id="xemHC">Bảng bài test chuyến gần nhất</button></div>
+  <h3>Đồng hồ xe <button type="button" data-cn="bai-test">ⓘ</button></h3>
+  <label><input id="hienDongHo" type="checkbox"> Hiện “đồng hồ xe ≈” cạnh tốc độ thật</label>
+  <div class="hang"><button id="hieuChuan">🧪 Bài test đồng hồ xe</button><button id="xemHC">Bảng kết quả</button></div>
+  <p id="loiHC" role="status" class="ghiChu"></p>
   <div id="bangHC" role="status"></div>
-</section>
 
-<section>
-  <h2>Gửi hộp đen về máy tính (giai đoạn thử)</h2>
-  <p class="ghiChu">Tự gửi CSV từng giây (giờ, tốc độ GPS thô, độ chính xác, số app hiện, mốc hiệu chuẩn, tọa độ, và điểm đến nếu có dẫn đường) vào Google Drive của tác giả. Chỉ dán địa chỉ Apps Script do chính bạn triển khai (dán nhầm địa chỉ lạ là lộ mã); app không có sẵn địa chỉ hay mã.</p>
-  <div class="hang"><input id="guiUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" aria-label="Địa chỉ nhận" autocomplete="off">
-  <input id="guiMa" type="password" placeholder="Mã gửi" aria-label="Mã gửi" autocomplete="off"></div>
-  <div class="hang"><label><input id="guiBat" type="checkbox"> Bật tự gửi</label><button id="guiNgay">Gửi ngay</button></div>
-  <div id="guiTrangThai" role="status" class="ghiChu"></div>
-</section>
+  <h3>Gửi hộp đen <button type="button" data-cn="gui">ⓘ</button></h3>
+  <input id="guiUrl" type="url" placeholder="Địa chỉ Apps Script" aria-label="Địa chỉ nhận" autocomplete="off">
+  <input id="guiMa" type="password" placeholder="Mã gửi" aria-label="Mã gửi" autocomplete="off">
+  <label><input id="guiBat" type="checkbox"> Bật tự gửi</label>
+  <div class="hang"><button id="guiNgay">Gửi ngay</button></div>
+  <p id="guiTrangThai" role="status" class="ghiChu"></p>
+</div>
 
-<section class="ghiChu">
-  <p>Dẫn đường (thử): tìm điểm đến bằng Photon, tính tuyến bằng Valhalla của FOSSGIS (<a href="https://routing.openstreetmap.de/about.html">routing.openstreetmap.de</a>), dữ liệu © OpenStreetMap contributors. Tuyến có thể đi vào cao tốc hoặc đường cấm xe máy: luôn theo biển báo.</p>
-  <p>Giữ app mở và màn hình sáng (nên cắm sạc). Khóa màn hình hoặc chuyển app khác thì iPhone ngừng cả GPS và hộp đen (báo cáo sẽ có khoảng trống).</p>
-  <p>Dữ liệu nằm trên máy này; chỉ gửi đi khi chính bạn bật “Gửi hộp đen” ở trên, và chỉ tới Google Drive của bạn. Lâu không mở app, iPhone có thể tự xóa: có sự cố thì xuất tệp ngay.</p>
-  <p>Giới hạn tốc độ theo bản đồ: dữ liệu đường © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), chưa có đường nhỏ, có thể thiếu hoặc cũ. Bản đồ nền: OpenFreeMap © OpenMapTiles, cần mạng.</p>
-  <p>Số liệu GPS điện thoại chỉ để tham khảo, có sai số, không thay thế thiết bị đo đã được kiểm định. Luôn theo biển báo trên đường.</p>
-</section>
+<div id="panelCamNang" class="bang" hidden role="dialog" aria-label="Cẩm nang">
+  <div class="dauBang"><h2>ⓘ Cẩm nang</h2><button id="dongCamNang" aria-label="Đóng">✕</button></div>
+  <div id="mucLuc">
+    <button data-cn="bat-dau">Bắt đầu</button><button data-cn="toc-do">Tốc độ</button><button data-cn="bien">Biển báo</button><button data-cn="dan-duong">Dẫn đường</button>
+    <button data-cn="google">Dán link Google Maps</button><button data-cn="hop-den">Hộp đen</button><button data-cn="bai-test">Bài test</button><button data-cn="gui">Gửi hộp đen</button><button data-cn="lac">Lắc hoàn tác</button><button data-cn="cap-nhat">Cập nhật app</button><button data-cn="rieng-tu">Riêng tư</button>
+  </div>
+  <section id="cn-bat-dau"><h3>Bắt đầu</h3><ol>
+    <li>Mở trang app bằng Safari → Chia sẻ → <b>Thêm vào MH chính</b>.</li>
+    <li>Cắm sạc, gắn máy, chạm <b>▶ Bắt đầu chạy</b>, cho phép vị trí. Nghe tiếng bíp là âm thanh đã mở.</li>
+    <li>Không được quyền vị trí: Cài đặt iPhone → Quyền riêng tư &amp; bảo mật → Dịch vụ định vị → bật cho trang/app.</li>
+    <li>Giữ app mở, màn hình sáng. Khóa màn hình hoặc sang app khác thì iPhone ngừng GPS và hộp đen.</li></ol></section>
+  <section id="cn-toc-do"><h3>Tốc độ</h3><ul>
+    <li>Số lớn là <b>tốc độ thật</b> (GPS), giống máy bắn tốc độ. Đồng hồ xe máy thường chỉ cao hơn khoảng 2–5 km/h.</li>
+    <li>Số mờ kèm <b>±… m</b>: GPS đang yếu, đừng tin số đó.</li>
+    <li><b>--</b>: mất GPS. Vượt giới hạn liên tục 2 giây: đỏ + bíp.</li>
+    <li>Số liệu GPS điện thoại chỉ để tham khảo, không thay thế thiết bị đo đã kiểm định.</li></ul></section>
+  <section id="cn-bien"><h3>Biển giới hạn</h3><ul>
+    <li>Gặp biển tốc độ: chạm biển tròn rồi bấm đúng số (hoặc <b>Theo luật</b> khi qua đoạn đó). Bảng nhỏ tự đóng.</li>
+    <li>Không bấm thì lấy theo bản đồ (mới có đường chính) hoặc theo Thông tư 38/2024. App không nhìn thấy biển: luôn theo biển trên đường.</li>
+    <li>Đường cấm xe máy: biển hiện <b>CẤM</b>.</li></ul></section>
+  <section id="cn-dan-duong"><h3>Dẫn đường</h3><ol>
+    <li><b>🧭 Dẫn đường</b> → gõ tên (không dấu cũng được), chọn Điểm của tôi, dán tọa độ, chọn trên bản đồ hoặc trên Google Maps.</li>
+    <li>Chọn 1 trong tối đa 3 tuyến (chạm thẻ hoặc đường xám) → <b>▶ Dẫn đường</b>.</li>
+    <li>Đang dẫn: bản đồ toàn màn hình; <b>✕</b> góc dưới để dừng (tuyến vẫn giữ); <b>⚑</b> đánh dấu sự cố.</li>
+    <li>Lệch quá 40 m trong 5 giây: đọc “Đang tìm đường mới”, hiện “Tuyến mới: +N phút”.</li>
+    <li>Kéo bản đồ để xem xa; để yên 10 giây tự bám lại, hoặc bấm <b>⦿ Về vị trí của tôi</b>.</li>
+    <li>Giọng đọc cần giọng Việt: Cài đặt iPhone → Trợ năng → Nội dung đọc → Giọng nói → Tiếng Việt.</li></ol>
+    <p>Tuyến có thể đi vào cao tốc hoặc đường cấm xe máy: luôn theo biển báo.</p></section>
+  <section id="cn-google"><h3>Dán link Google Maps</h3><ol>
+    <li>Trong khung <b>Đi đâu?</b> bấm <b>🗺 Chọn trên Google Maps</b>.</li>
+    <li>Trong Google Maps bấm (hoặc giữ) điểm → <b>Chia sẻ → Sao chép liên kết</b>.</li>
+    <li>Quay về TNS MAPS → <b>📋 Dán điểm</b> → chọn <b>Dán</b> ở bong bóng iPhone.</li></ol>
+    <p>Link không có tọa độ (địa điểm có tên): app tự hỏi qua Apps Script, không được thì đưa vài chỗ <b>gần đúng</b> (kiểm lại, sai thì <b>📍 Chỉnh ghim</b>). Chắc nhất là thả ghim:</p>
+    <svg viewBox="0 0 300 118" role="img" aria-label="Giữ tay lên bản đồ để thả ghim, bấm vào ghim, Chia sẻ, Sao chép" fill="#fff" font-size="13" text-anchor="middle">
+      <rect x="4" y="4" width="86" height="76" rx="10" fill="#223"/><path d="M4 56 L90 30 M36 4 L52 80" stroke="#445" stroke-width="5" fill="none"/>
+      <path d="M47 52 C44 44 36 40 36 30 A11 11 0 1 1 58 30 C58 40 50 44 47 52 Z" fill="#d60000"/><circle cx="47" cy="30" r="4"/>
+      <circle cx="47" cy="56" r="13" fill="none" stroke="#ffd24a" stroke-width="3"/><text x="47" y="96">1. Giữ tay</text><text x="47" y="112">để thả ghim</text>
+      <text x="102" y="46" font-size="20">›</text>
+      <rect x="114" y="22" width="84" height="40" rx="20" fill="#0a84ff"/><text x="156" y="47">⇪ Chia sẻ</text><text x="156" y="96">2. Bấm ghim</text><text x="156" y="112">→ Chia sẻ</text>
+      <text x="206" y="46" font-size="20">›</text>
+      <rect x="216" y="22" width="80" height="40" rx="10" fill="#0a84ff"/><text x="256" y="47">⧉ Chép</text><text x="256" y="96">3. Sao chép</text>
+    </svg></section>
+  <section id="cn-hop-den"><h3>Hộp đen</h3><ul>
+    <li>Ghi mỗi giây: giờ, vị trí, tốc độ, giới hạn; dẫn đường thì ghi thêm điểm đến và tuyến.</li>
+    <li>Có sự cố (ví dụ bị bắn tốc độ): bấm <b>⚑</b>, đợi hơn 2 phút, rồi ⚙ → <b>Xem chuyến đã ghi</b> → <b>Xuất sự cố</b> → Gửi / Lưu 3 tệp.</li>
+    <li>Lâu không mở app, iPhone có thể tự xóa: xuất tệp ngay.</li></ul></section>
+  <section id="cn-bai-test"><h3>Bài test đồng hồ xe</h3><ol>
+    <li>Đang chạy: ⚙ → <b>🧪 Bài test</b>. Giữ đều 30 / 40 / 50 / 60 theo đồng hồ xe ~10 giây rồi chạm số (đi và về mỗi mức 1 lần).</li>
+    <li>Tăng 20 → 50 rồi giảm; bấm <b>Xong</b>; xem ⚙ → <b>Bảng kết quả</b>.</li></ol>
+    <p>Muốn thấy “đồng hồ xe ≈” trên màn chính thì bật trong ⚙. Số lớn vẫn là tốc độ thật. <b>An toàn:</b> chỉ chạy đúng luật, chạm nhanh, không nhìn máy lâu.</p></section>
+  <section id="cn-gui"><h3>Gửi hộp đen về máy tính</h3><p>Giai đoạn thử: dán địa chỉ Apps Script do chính bạn triển khai và mã gửi (dán nhầm địa chỉ lạ là lộ mã), bật tự gửi. CSV từng giây (và link Google đã dán) vào Google Drive của bạn; cũng cần để đọc link rút gọn.</p></section>
+  <section id="cn-lac"><h3>Lắc máy hiện “Hoàn tác”</h3><p>Đường xóc làm iPhone tưởng bạn lắc để hoàn tác chữ vừa gõ. App xóa ô gõ khi bắt đầu chạy/dẫn để hạn chế; nếu vẫn gặp: Cài đặt iPhone → Trợ năng → Cảm ứng → tắt <b>Lắc để hoàn tác</b>.</p></section>
+  <section id="cn-cap-nhat"><h3>Cập nhật app</h3><p>Khi có mạng, đóng hẳn app (vuốt lên khỏi đa nhiệm) rồi mở lại: app tự lấy bản mới.</p></section>
+  <section id="cn-rieng-tu"><h3>Riêng tư và ghi công</h3><ul>
+    <li>Dữ liệu nằm trên máy. Chỉ gửi ra: chữ bạn tìm (kèm vị trí để ưu tiên gần) tới Photon; Nominatim khi bấm Tìm mà chưa thấy; điểm đi + đến tới Valhalla (FOSSGIS); link Google tới Apps Script của bạn; hộp đen chỉ khi bạn bật gửi.</li>
+    <li>Bản đồ nền: OpenFreeMap © OpenMapTiles. Dữ liệu © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Tuyến: <a href="https://routing.openstreetmap.de/about.html">Valhalla của FOSSGIS</a>.</li></ul></section>
+</div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

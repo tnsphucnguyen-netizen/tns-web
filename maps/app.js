@@ -8,15 +8,16 @@ import { guiHangDoi, taoGui, tenTep, URL_HOP_LE, moLinkRutGon } from './guive.js
 import { taoBoKhop, taoBoNapO, THAM_SO as KHOP } from './khop.js';
 import { taoDanDuong } from './danduong.js';
 import { trangThai, taoChanDoan } from './chandoan.js';
+import { moCamNang, baoLoi, xoaHoanTac } from './camnang.js';
 
 const $ = id => document.getElementById(id);
 const tinhToc = taoBoTocDo(), canhBaoVuot = taoCanhBaoVuot();
 const MAT_TIN_HIEU = 4000; // ms không có vị trí mới → không hiện số cũ
-let kmh = null, lucNhan = 0, saiSo = null, loiGps = '', dangChay = false, amThanh = null, giuSang = null, tiengBip = 0;
+let kmh = null, lucNhan = 0, saiSo = null, loiGps = '', mucLoiGps = null, loiGpsVe = '', dangChay = false, amThanh = null, giuSang = null, tiengBip = 0;
 const caiDat = { bien: 0, loaiXe: 'moto', khuVuc: 'trong', loaiDuong: 'B' };
 try { Object.assign(caiDat, JSON.parse(docLuu('caiDat'))); } catch { /* chưa lưu */ }
 delete caiDat.heSo; // bản cũ từng cho nhân hệ số vào số lớn; nay số lớn luôn là tốc độ thật
-let mayGhi = null, choGhi = [], loiLuu = '', luc = '', sanSang = null;
+let mayGhi = null, choGhi = [], loiLuu = '', luc = '', hienTTDen = 0, sanSang = null;
 let moXe = null; // mô hình đồng hồ xe từ bài test (null = chưa đủ 2 mốc đạt); khai báo sớm vì ve() dùng
 // tự gửi hộp đen (giai đoạn thử): cấu hình do tác giả tự nhập, không có sẵn trong mã
 const gui = { bat: false, url: '', ma: '', gon: '', daGui: {}, dang: false, lan: 0 };
@@ -58,6 +59,7 @@ async function theTaiDiem(lat, lon) {
 const dd = taoDanDuong({
   $, banDo, ve, docLuu, ghiLuu,
   moLink: url => moLinkRutGon(url, gui.url, gui.ma),
+  dongBaiTest: () => hienHC(false),
   viTriGan: () => viTriCuoi, // vị trí cũ vẫn đủ để ưu tiên kết quả gần
   viTri: () => viTriCuoi && Date.now() - viTriCuoi.t < 30000 ? viTriCuoi : null,
   tags: theTaiDiem, gioiHanTai: the => gioiHan(the, caiDat.loaiXe, null),
@@ -96,7 +98,13 @@ function ve() {
   const thuc = moi && kmh !== null ? Math.round(kmh) : null;
   // số lớn và cảnh báo vượt luôn theo tốc độ thật; "đồng hồ xe ≈" chỉ là dòng tham khảo khi bài test đã có ≥ 2 mốc đạt
   $('toc').textContent = thuc ?? '--';
-  $('xe').hidden = !(moXe && thuc !== null);
+  $('toc').classList.toggle('ba', thuc >= 100);
+  // GPS yếu: số mờ kèm ±m để không tin nhầm
+  const yeu = thuc !== null && saiSo > 10;
+  $('khungToc').classList.toggle('mo', yeu);
+  $('saiSo').hidden = !yeu;
+  if (yeu) $('saiSo').textContent = `±${Math.round(saiSo)} m`;
+  $('xe').hidden = !(caiDat.hienDongHo && moXe && thuc !== null);
   if (!$('xe').hidden) $('xe').textContent = `đồng hồ xe ≈ ${xeChiTu(moXe, kmh)}`;
   const gh = tinhGioiHan();
   $('bien').textContent = gh.cam ? 'CẤM' : gh.kmh;
@@ -108,10 +116,13 @@ function ve() {
   if (vuot && Date.now() - tiengBip >= 1900) { tiengBip = Date.now(); bip(); }
   for (const b of $('nutBien').children) b.classList.toggle('chon', Number(b.dataset.v) === caiDat.bien);
   if (dangChay) {
-    $('trangThai').textContent = loiGps || (!moi ? 'Đang chờ GPS…' : `GPS ±${Math.round(saiSo)} m` + (giuSang ? ' · đang giữ sáng' : ' · CHƯA giữ sáng được'));
-    $('trangThai').textContent += loiLuu || ` · ● ghi ${mayGhi?.daLuu ?? 0} điểm` + luc;
+    $('trangThai').textContent = (!moi ? 'Đang chờ GPS…' : `GPS ±${Math.round(saiSo)} m` + (giuSang ? ' · giữ sáng' : ' · CHƯA giữ sáng được'));
+    $('trangThai').textContent += loiLuu || ` · ● ${mayGhi?.daLuu ?? 0}` + luc;
     if (gui.bat) $('trangThai').textContent += gui.gon;
+    // đang dẫn đường chỉ hiện dòng này khi có vấn đề hoặc vừa bấm ⚑
+    $('trangThai').classList.toggle('loi', !moi || !!loiLuu || !giuSang || luc.includes('KHÔNG') || Date.now() < hienTTDen);
   }
+  if (loiGps !== loiGpsVe) { loiGpsVe = loiGps; $('loiGps').hidden = !loiGps; baoLoi($('loiGps'), loiGps, mucLoiGps); }
 }
 
 async function xinGiuSang() {
@@ -159,15 +170,15 @@ $('batDau').addEventListener('click', () => {
   if (navigator.audioSession) navigator.audioSession.type = 'playback';
   if (AC) { amThanh = new AC(); amThanh.resume(); bip(); }
   xinGiuSang().then(ve);
+  xoaHoanTac();
   if (!navigator.geolocation) loiGps = 'Máy không hỗ trợ định vị.';
   else navigator.geolocation.watchPosition(nhanViTri,
-    e => { loiGps = e.code === 1 ? 'Chưa được quyền vị trí: Cài đặt → Quyền riêng tư → Dịch vụ định vị.' : 'Mất GPS: ' + e.message; ve(); },
+    e => { loiGps = e.code === 1 ? 'Chưa được quyền vị trí.' : 'Mất GPS.'; mucLoiGps = e.code === 1 ? 'bat-dau' : null; ve(); },
     { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
   setInterval(ve, 500);
   setInterval(xaGhi, 5000);
   setInterval(chanDoan, 2000);
   $('danhDau').hidden = false;
-  $('hieuChuan').hidden = false;
   $('danDuong').hidden = false;
   guiNgay();
   navigator.storage?.persist?.().catch(() => {});
@@ -201,6 +212,7 @@ $('danhDau').addEventListener('click', async () => {
     await kho.luuMoc({ t, chuyen: mayGhi.chuyen });
     luc = ` · ⚑ đã đánh dấu ${gio(t)}` + (Date.now() - lucNhan < MAT_TIN_HIEU ? '' : ' (CHƯA có GPS, chỉ lưu giờ)');
   } catch { luc = ' · ⚑ KHÔNG LƯU ĐƯỢC ĐÁNH DẤU'; }
+  hienTTDen = Date.now() + 6000;
   ve();
 });
 
@@ -281,13 +293,31 @@ async function chuanBiXuat(chuyen, moc, quanh, mocLoai = []) { // mocLoai: mốc
 
 $('xemChuyen').addEventListener('click', () => lietKe().catch(e => { $('dsChuyen').textContent = 'Không đọc được kho: ' + e.message; }));
 
+// ===== Cài đặt, cẩm nang =====
+const moCaiDat = () => { $('panelCaiDat').hidden = false; };
+const dongCaiDat = () => { $('panelCaiDat').hidden = true; xoaHoanTac(); };
+$('nutCaiDat').addEventListener('click', moCaiDat);
+// gặp biển: chạm biển tròn → bảng nhỏ (không che tốc độ), bấm số là đóng; quên thì tự đóng sau 10 giây
+let henBien = null;
+const dongBien = () => { clearTimeout(henBien); $('bangBien').hidden = true; };
+const moBien = () => { $('panelCaiDat').hidden = true; $('bangBien').hidden = false; clearTimeout(henBien); henBien = setTimeout(dongBien, 10000); };
+$('bien').addEventListener('click', moBien);
+$('moBien').addEventListener('click', moBien);
+$('dongBien').addEventListener('click', dongBien);
+$('dongCaiDat').addEventListener('click', dongCaiDat);
+$('nutCamNang').addEventListener('click', () => moCamNang());
+$('dongCamNang').addEventListener('click', () => { $('panelCamNang').hidden = true; });
+document.addEventListener('click', e => { const m = e.target.closest?.('[data-cn]')?.dataset.cn; if (m) moCamNang(m); });
+$('hienDongHo').checked = !!caiDat.hienDongHo;
+$('hienDongHo').addEventListener('change', () => { caiDat.hienDongHo = $('hienDongHo').checked; ghiLuu('caiDat', JSON.stringify({ ...caiDat, bien: 0 })); ve(); });
+
 for (const id of ['loaiXe', 'khuVuc', 'loaiDuong']) {
   $(id).value = caiDat[id];
   $(id).addEventListener('change', () => { caiDat[id] = $(id).value; ghiLuu('caiDat', JSON.stringify({ ...caiDat, bien: 0 })); ve(); });
 }
 $('nutBien').addEventListener('click', e => {
   if (e.target.dataset.v === undefined) return;
-  caiDat.bien = Number(e.target.dataset.v); ghiLuu('caiDat', JSON.stringify({ ...caiDat, bien: 0 })); ve();
+  caiDat.bien = Number(e.target.dataset.v); ghiLuu('caiDat', JSON.stringify({ ...caiDat, bien: 0 })); dongBien(); ve();
 });
 
 document.addEventListener('pointerdown', () => amThanh?.resume());
@@ -320,8 +350,12 @@ tinhMoXe();
 capNhatMoHinh().catch(() => {});
 
 let soMocHC = 0;
-const hienHC = bat => { $('khungHC').hidden = !bat; $('khungBanDo').hidden = bat; $('hieuChuan').textContent = bat ? '🧪 Thoát bài test' : '🧪 Bài test đồng hồ xe'; };
-$('hieuChuan').addEventListener('click', () => hienHC($('khungHC').hidden));
+function hienHC(bat) { if (!bat && $('khungHC').hidden) return; $('khungHC').hidden = !bat; $('khungBanDo').hidden = bat; }
+$('hieuChuan').addEventListener('click', () => {
+  if (!dangChay || dd.dangDan()) return void ($('loiHC').textContent = dangChay ? 'Dừng dẫn đường rồi mới làm bài test.' : 'Bấm “Bắt đầu chạy” trước.');
+  $('loiHC').textContent = '';
+  dongCaiDat(); hienHC(true);
+});
 $('mucHC').addEventListener('click', async e => {
   const xeChi = Number(e.target.dataset.v);
   if (!xeChi) return;
@@ -335,7 +369,7 @@ $('mucHC').addEventListener('click', async e => {
 });
 $('xongHC').addEventListener('click', async () => {
   hienHC(false); await xaGhi();
-  luc = ' · 🧪 bảng bài test ở cuối trang (kéo xuống khi đã dừng xe)'; // không tự cuộn: đang chạy thì số tốc độ phải ở yên trên màn hình
+  luc = ' · 🧪 bảng kết quả trong ⚙'; // không tự mở: đang chạy thì số tốc độ phải ở yên trên màn hình
   hienBangHC(mayGhi?.chuyen, false).catch(e => alert('Lỗi: ' + e.message));
 });
 $('xemHC').addEventListener('click', () => hienBangHC().catch(e => { $('bangHC').textContent = 'Không đọc được kho: ' + e.message; }));
@@ -349,7 +383,7 @@ async function hienBangHC(chuyen, cuon = true) {
   chuyen ??= Math.max(0, ...moc.map(m => m.chuyen));
   const o = $('bangHC');
   const cua = moc.filter(m => m.chuyen === chuyen);
-  if (!cua.length) { o.textContent = 'Chưa có mốc nào. Khi đang chạy bấm “Bài test”, giữ đều rồi chạm số xe chỉ.'; return; }
+  if (!cua.length) { o.textContent = 'Chưa có mốc nào. Đang chạy: ⚙ → Bài test, giữ đều rồi chạm số xe chỉ.'; return; }
   const diem = hd.cacDiem(await kho.loCuaChuyen(chuyen));
   const hang = danhGiaTatCa(diem, cua);
   await capNhatMoHinh();
@@ -397,7 +431,7 @@ async function taoTepGui(chuyen) {
   const diem = hd.cacDiem(await kho.loCuaChuyen(chuyen)), moc = (await kho.tatCaMoc()).filter(m => m.chuyen === chuyen);
   return { ten: tenTep(chuyen), csv: hd.xuatCsv(diem, hd.khoangTrong(diem), moc), soDiem: diem.length, soMoc: moc.length };
 }
-const baoGui = (chu, gon) => { gui.gon = gui.bat ? gon : ''; $('guiTrangThai').textContent = chu; ve(); };
+const baoGui = (chu, gon) => { gui.gon = gui.bat ? gon : ''; baoLoi($('guiTrangThai'), chu, chu.startsWith('✓') ? null : 'gui'); ve(); };
 
 async function guiNgay(ep = false) {
   if (!gui.bat || gui.dang) return;
@@ -415,7 +449,7 @@ async function guiNgay(ep = false) {
   gui.dang = false;
 }
 $('guiUrl').value = gui.url; $('guiMa').value = gui.ma; $('guiBat').checked = gui.bat;
-for (const id of ['guiUrl', 'guiMa']) $(id).addEventListener('change', () => { gui[id === 'guiUrl' ? 'url' : 'ma'] = $(id).value.trim(); luuGui(); });
+document.addEventListener('change', e => { const id = e.target.id; if (id === 'guiUrl' || id === 'guiMa') { gui[id === 'guiUrl' ? 'url' : 'ma'] = e.target.value.trim(); luuGui(); } });
 $('guiBat').addEventListener('change', () => { gui.bat = $('guiBat').checked; luuGui(); gui.gon = gui.bat ? ' · ☁ …' : ''; guiNgay(true); ve(); });
 $('guiNgay').addEventListener('click', () => { gui.bat = $('guiBat').checked = true; luuGui(); guiNgay(true); });
 setInterval(() => guiNgay(), 30000);

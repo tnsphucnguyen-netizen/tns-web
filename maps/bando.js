@@ -86,7 +86,8 @@ export function taoBanDo(khung, o) {
     dangNap = false;
   }
 
-  const rongPhu = () => dan ? { top: Math.round(o.clientHeight * 0.35), bottom: 0, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 };
+  // dẫn đường: xe nằm thấp (dọc) và lệch phải khi ngang (ô hướng rẽ ở bên trái) — khớp CSS .mui 67,5% / 65%
+  const rongPhu = () => dan ? { top: Math.round(o.clientHeight * 0.35), bottom: 0, left: o.clientWidth > o.clientHeight ? Math.round(o.clientWidth * 0.3) : 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 };
   function bamXe() {
     lucCam = Date.now();
     map.jumpTo({ center: viTri, bearing: huong, zoom: dan ? 17 : 16, pitch: dan ? 50 : 0, padding: rongPhu() });
